@@ -63,7 +63,7 @@
     site: "www.motochefemaringa.com.br",
   };
 
-  const KEY_PRODUTOS = "mc-produtos-v2"; // v2 = tabela com à vista / 12x / 18x / 21x / gerência
+  const KEY_PRODUTOS = "mc-produtos-v3"; // v2 = tabela com à vista / 12x / 18x / 21x / gerência
   const KEY_TAXAS = "mc-taxas-v1";
   const KEY_RASCUNHO = "mc-rascunho-v1";
 
@@ -149,9 +149,9 @@
   function prazoUnit(i, n) {
     const t = i.tab;
     if (t && t.avista && t.p12) {
-      let v = t.p12;
-      if (n > 12) v = n <= 18 ? t.p18 || t.p12 : t.p21 || t.p18 || t.p12;
-      return v * fator(i);
+      const v = n <= 12 ? t.p12 : n <= 18 ? t.p18 : t.p21;
+      if (v) return v * fator(i);
+      // faixa sem valor na tabela: usa as taxas sobre o à vista
     }
     return (Number(i.preco) || 0) * (1 + jurosPara(n) / 100);
   }
@@ -167,6 +167,7 @@
 
     const n = Math.max(1, Math.min(st.parcelas, taxas.maxParcelas));
     const totalPrazoAuto = soma((i) => prazoUnit(i, n));
+    const faltaFaixa = itens.filter((i) => i.tab && i.tab.avista && i.tab.p12 && !(n <= 12 ? i.tab.p12 : n <= 18 ? i.tab.p18 : i.tab.p21));
     const jurosPct = subtotal ? round2((totalPrazoAuto / subtotal - 1) * 100) : 0;
     const manual = st.totalPrazoManual != null;
     const totalPrazo = manual ? round2(st.totalPrazoManual) : totalPrazoAuto;
@@ -174,7 +175,7 @@
     const financiado = round2(totalPrazo - entrada);
     const parcela = round2(financiado / n);
 
-    return { subtotal, totalGerencia, desconto, totalAvista, n, jurosPct, totalPrazoAuto, totalPrazo, manual, entrada, financiado, parcela };
+    return { faltaFaixa, subtotal, totalGerencia, desconto, totalAvista, n, jurosPct, totalPrazoAuto, totalPrazo, manual, entrada, financiado, parcela };
   }
 
   // ---------- Renderização: itens ----------
@@ -239,12 +240,14 @@
       tag.className = "tag warn";
     } else {
       const faixa = c.n <= 12 ? "12x" : c.n <= 18 ? "18x" : "21x";
-      tag.textContent = `valor de ${faixa} da tabela`;
-      tag.className = "tag" + (c.n > 12 ? " warn" : "");
+      tag.textContent = c.faltaFaixa.length ? `sem valor de ${faixa} na tabela` : `valor de ${faixa} da tabela`;
+      tag.className = "tag" + (c.n > 12 || c.faltaFaixa.length ? " warn" : "");
     }
     $("btn-recalc-prazo").hidden = !c.manual;
     $("hint-prazo").textContent = c.manual
       ? `Calculado seria ${BRL(c.totalPrazoAuto)}. Clique em ↺ para voltar.`
+      : c.faltaFaixa.length
+      ? `${c.faltaFaixa.map((i) => i.nome).join(", ")} não tem valor de ${c.n <= 18 ? "18x" : "21x"} na tabela: digite o valor total a prazo.`
       : "Calculado automaticamente. Você pode digitar outro valor.";
 
     const tp = $("total-prazo");
@@ -492,6 +495,12 @@
     }
     if (itens.some((i) => !Number(i.preco))) {
       toast("Tem produto sem valor. Preencha antes de gerar.");
+      return false;
+    }
+    const c = calcular();
+    if (st.usarPrazo && c.faltaFaixa.length && !c.manual) {
+      toast(`${c.faltaFaixa[0].nome} não tem valor de ${c.n <= 18 ? "18x" : "21x"}. Digite o total a prazo ou escolha menos parcelas.`);
+      $("total-prazo").focus();
       return false;
     }
     if (!st.usarAvista && !st.usarPrazo) {

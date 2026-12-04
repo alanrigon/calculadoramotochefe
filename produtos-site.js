@@ -25,8 +25,6 @@ window.PRODUTOS_SITE = [
   { nome: "Bicicleta Elétrica JOY LÍTIO", categoria: "Bicicletas", avista: 6260, p12: 6590, p18: 6920, p21: 7200, gerencia: 5990 },
   { nome: "Bicicleta Elétrica JOY SUPER 800W", categoria: "Bicicletas", avista: 6590, p12: 6990, p18: 7390, p21: 7890, gerencia: 6300 },
   { nome: "Bicicleta Elétrica BOB 1000W", categoria: "Bicicletas", avista: 7590, p12: 7990, p18: 8390, p21: 8690, gerencia: 7300 },
-  { nome: "Bicicleta Elétrica JOYZINHA 600W", categoria: "Bicicletas", avista: 0 },
-  { nome: "Bicicleta Elétrica STYLE 750W", categoria: "Bicicletas", avista: 0 },
 
   // Motos
   { nome: "Moto Elétrica SOMA 1000W", categoria: "Motos", avista: 8540, p12: 8990, p18: 9440, p21: 9790, gerencia: 8300 },
@@ -49,7 +47,7 @@ window.PRODUTOS_SITE = [
   { nome: "Triciclo Elétrico MIA TRI 800W", categoria: "Triciclos", avista: 11990, p12: 12490, p18: 13114, p21: 13490, gerencia: 11590 },
   { nome: "Triciclo Elétrico BIG TRI 1000W (3 lugares)", categoria: "Triciclos", avista: 12340, p12: 12990, p18: 13639, p21: 13990, gerencia: 12100 },
   { nome: "Triciclo Elétrico X15 3000W", categoria: "Triciclos", avista: 14490, p12: 14990, p18: 15739, p21: 16190, gerencia: 14100 },
-  { nome: "Triciclo Elétrico VED 1000W (Ventane)", categoria: "Triciclos", avista: 0 },
+  { nome: "Triciclo Elétrico VED 1000W (Ventane)", categoria: "Triciclos", avista: 14290, p12: 14990, p18: 15790, gerencia: 13900 }, // sem valor de 21x na tabela
 
   // Acessórios (preços do site; a prazo calculado pelas taxas)
   { nome: "Par de Retrovisores Redondos Universal (M8)", categoria: "Acessórios", avista: 55.44 },
