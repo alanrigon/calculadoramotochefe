@@ -4,263 +4,160 @@
     <meta charset="UTF-8" />
     <title>Calculadora - Moto Chefe</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="styles.css" />
     <link rel="icon" type="image/webp" href="moto-chefe-maringa2-19.webp" />
-    <link rel="stylesheet" href="app.css" />
   </head>
-  <body>
-    <!-- ===== TOPO ===== -->
-    <header class="topbar">
-      <div class="brand">
-        <img src="moto-chefe-maringa2-19.webp" alt="Moto Chefe" />
-        <div>
-          <strong>Moto Chefe</strong>
-          <span>Calculadora de orçamento</span>
+  <body id="pagina-calculadora">
+    <div class="app-container">
+      <aside class="brand-panel">
+        <div class="logo-placeholder">
+          <!-- Espaço para inserir a logo -->
+          <img src="moto-chefe-maringa2-19.webp" alt="Logo Moto Chefe" class="logo-img" />
         </div>
-      </div>
-      <nav class="tabs" role="tablist">
-        <button class="tab active" data-view="orcamento">Orçamento</button>
-        <button class="tab" data-view="produtos">Produtos</button>
-        <button class="tab" data-view="taxas">Taxas</button>
-        <a class="tab tab-link" href="pedido-venda.html">Pedido de venda ↗</a>
-      </nav>
-    </header>
-
-    <main class="page">
-      <!-- ===== ORÇAMENTO ===== -->
-      <section class="view active" id="view-orcamento">
-        <div class="layout">
-          <div class="col-main">
-            <!-- Produtos -->
-            <div class="card">
-              <div class="card-head">
-                <h2><span class="step">1</span> Produtos</h2>
-                <button class="btn small ghost" id="btn-item-avulso">+ Item avulso</button>
-              </div>
-
-              <div class="search">
-                <input
-                  type="search"
-                  id="busca-produto"
-                  placeholder="Buscar produto para adicionar… (ex: JET, X12, capacete)"
-                  autocomplete="off"
-                />
-                <ul class="search-results" id="busca-resultados" hidden></ul>
-              </div>
-
-              <div id="itens-lista" class="itens"></div>
-              <p class="empty" id="itens-vazio">
-                Nenhum produto ainda. Busque acima e clique para adicionar.
-              </p>
-            </div>
-
-            <!-- Cliente -->
-            <div class="card">
-              <div class="card-head">
-                <h2><span class="step">2</span> Cliente</h2>
-              </div>
-              <div class="grid-2">
-                <label class="field">
-                  <span>Nome do cliente</span>
-                  <input type="text" id="cli-nome" placeholder="Nome completo" />
-                </label>
-                <label class="field">
-                  <span>Telefone / WhatsApp</span>
-                  <input type="tel" id="cli-fone" placeholder="(44) 99999-9999" />
-                </label>
-                <label class="field">
-                  <span>Vendedor</span>
-                  <input type="text" id="cli-vendedor" placeholder="Seu nome" />
-                </label>
-                <label class="field">
-                  <span>Validade do orçamento</span>
-                  <input type="date" id="cli-validade" />
-                </label>
-                <label class="field span-2">
-                  <span>Observações</span>
-                  <textarea id="cli-obs" rows="2" placeholder="Prazo de entrega, cor, brindes…"></textarea>
-                </label>
-              </div>
-            </div>
-          </div>
-
-          <!-- Pagamento -->
-          <aside class="col-side">
-            <div class="card sticky">
-              <div class="card-head">
-                <h2><span class="step">3</span> Pagamento</h2>
-              </div>
-
-              <div class="subtotal-row">
-                <span>Valor dos produtos</span>
-                <strong id="r-subtotal">R$ 0,00</strong>
-              </div>
-
-              <!-- À vista -->
-              <div class="pay-box" id="box-avista">
-                <label class="pay-title">
-                  <input type="checkbox" id="usar-avista" checked />
-                  <span>À vista</span>
-                </label>
-                <label class="switch-row">
-                  <input type="checkbox" id="desconto-avista" />
-                  <span class="switch"></span>
-                  <span>Aplicar <b id="lbl-desc-pct">5%</b> de desconto</span>
-                </label>
-                <div class="pay-line muted" id="linha-desconto" hidden>
-                  <span>Desconto</span><span id="r-desconto">- R$ 0,00</span>
-                </div>
-                <div class="pay-total">
-                  <span>Total à vista</span>
-                  <strong id="r-avista">R$ 0,00</strong>
-                </div>
-              </div>
-
-              <!-- A prazo -->
-              <div class="pay-box" id="box-prazo">
-                <label class="pay-title">
-                  <input type="checkbox" id="usar-prazo" checked />
-                  <span>A prazo (parcelado)</span>
-                </label>
-                <div class="grid-2 tight">
-                  <label class="field">
-                    <span>Parcelas</span>
-                    <select id="parcelas"></select>
-                  </label>
-                  <label class="field">
-                    <span>Entrada (opcional)</span>
-                    <input type="text" inputmode="decimal" id="entrada" placeholder="R$ 0,00" />
-                  </label>
-                </div>
-                <label class="field">
-                  <span>
-                    Valor total a prazo
-                    <em id="lbl-juros" class="tag">sem juros</em>
-                  </span>
-                  <div class="input-with-btn">
-                    <input type="text" inputmode="decimal" id="total-prazo" />
-                    <button class="btn small ghost" id="btn-recalc-prazo" title="Voltar ao valor calculado" hidden>↺</button>
-                  </div>
-                  <small class="hint" id="hint-prazo">Calculado automaticamente. Você pode digitar outro valor.</small>
-                </label>
-                <div class="pay-total">
-                  <span id="lbl-parcela">12x de</span>
-                  <strong id="r-parcela">R$ 0,00</strong>
-                </div>
-              </div>
-
-              <button class="btn primary full" id="btn-gerar">Gerar orçamento</button>
-              <div class="row-btns">
-                <button class="btn ghost" id="btn-whats">Copiar p/ WhatsApp</button>
-                <button class="btn ghost danger" id="btn-limpar">Novo orçamento</button>
-              </div>
-            </div>
-          </aside>
+        <div class="brand-text">
+          <h1>Moto Chefe</h1>
+          <p>Orçamentos de mobilidade elétrica</p>
         </div>
-      </section>
+      </aside>
 
-      <!-- ===== PRODUTOS ===== -->
-      <section class="view" id="view-produtos">
-        <div class="card">
-          <div class="card-head wrap">
-            <div>
-              <h2>Lista de produtos</h2>
-              <p class="sub">
-                Preços <b>à vista</b> puxados de motochefemaringa.com.br em
-                <span id="lbl-data-site"></span>. Edite o preço direto na tabela, as mudanças ficam salvas neste navegador.
-              </p>
-            </div>
-            <div class="row-btns">
-              <button class="btn small ghost" id="btn-restaurar">Restaurar lista do site</button>
-              <button class="btn small primary" id="btn-novo-produto">+ Novo produto</button>
-            </div>
+      <main class="content-panel">
+        <header class="page-header page-header-row">
+          <div>
+            <h2>Calculadora de Orçamento</h2>
+            <p>Preencha os produtos, escolha a forma de pagamento e simule as condições.</p>
           </div>
-          <div class="filters">
-            <input type="search" id="filtro-produtos" placeholder="Filtrar produtos…" />
-            <select id="filtro-categoria"><option value="">Todas as categorias</option></select>
+          <div class="nav-ferramentas field-group">
+            <label for="nav-ferramentas">Ferramentas</label>
+            <select id="nav-ferramentas" aria-label="Ir para outra ferramenta">
+              <option value="">Selecione...</option>
+              <option value="pedido-venda.html">Pedido de Venda</option>
+            </select>
           </div>
-          <div class="table-wrap">
-            <table class="tbl">
+        </header>
+
+        <section class="card">
+          <h3>Produtos</h3>
+          <div class="table-wrapper">
+            <table class="produtos-table">
               <thead>
                 <tr>
                   <th>Produto</th>
-                  <th>Categoria</th>
-                  <th class="num">Preço à vista</th>
+                  <th>Qtd.</th>
+                  <th>Valor Unitário (R$)</th>
+                  <th>Subtotal (R$)</th>
                   <th></th>
                 </tr>
               </thead>
-              <tbody id="tbl-produtos"></tbody>
+              <tbody id="produtos-body">
+                <!-- Linhas adicionadas via JS -->
+              </tbody>
             </table>
           </div>
-        </div>
-      </section>
+          <button class="btn ghost" id="btn-adicionar-produto">+ Adicionar produto</button>
+        </section>
 
-      <!-- ===== TAXAS ===== -->
-      <section class="view" id="view-taxas">
-        <div class="card narrow">
-          <div class="card-head">
+        <section class="card">
+          <h3>Dados do Cliente (pré-orçamento)</h3>
+          <div class="grid-2">
             <div>
-              <h2>Taxas e descontos</h2>
-              <p class="sub">Usadas para calcular o valor a prazo automaticamente.</p>
+              <div class="field-group">
+                <label for="calc-cliente-nome">Nome do cliente</label>
+                <input
+                  type="text"
+                  id="calc-cliente-nome"
+                  placeholder="Nome completo"
+                />
+              </div>
+              <div class="field-group">
+                <label for="calc-cliente-contato">Telefone / WhatsApp</label>
+                <input
+                  type="tel"
+                  id="calc-cliente-contato"
+                  placeholder="(00) 00000-0000"
+                />
+              </div>
+            </div>
+            <div>
+              <div class="field-group">
+                <label for="calc-validade-orcamento">Validade do orçamento</label>
+                <input type="date" id="calc-validade-orcamento" />
+              </div>
+              <div class="field-group">
+                <label for="calc-observacoes">Observações</label>
+                <textarea
+                  id="calc-observacoes"
+                  rows="3"
+                  placeholder="Condições adicionais, prazo de entrega, etc."
+                ></textarea>
+              </div>
             </div>
           </div>
-          <div class="grid-2">
-            <label class="field">
-              <span>Desconto à vista (%)</span>
-              <input type="text" inputmode="decimal" id="tx-desconto" />
-            </label>
-            <label class="field">
-              <span>Máximo de parcelas</span>
-              <input type="number" min="1" max="36" id="tx-max" />
-            </label>
-            <label class="field">
-              <span>Sem juros até (parcelas)</span>
-              <input type="number" min="1" max="36" id="tx-semjuros" />
-            </label>
-            <span></span>
-            <label class="field">
-              <span>Juros até <b id="lbl-faixa2"></b> parcelas (%)</span>
-              <div class="input-pair">
-                <input type="number" min="1" max="36" id="tx-faixa2-ate" title="Até quantas parcelas" />
-                <input type="text" inputmode="decimal" id="tx-faixa2" title="Juros %" />
+          <small class="hint">
+            Esses dados serão levados para a página de orçamento e para o PDF.
+          </small>
+        </section>
+
+        <section class="card grid-2">
+          <div>
+            <h3>Condições de Pagamento</h3>
+            <div class="field-group">
+              <label>Tipo de pagamento</label>
+              <div class="chip-group">
+                <button class="chip chip-selected" data-pagamento="avista">À vista (5% de desconto)</button>
+                <button class="chip" data-pagamento="parcelado">
+                  Parcelado (5% até 18x, 9,19% de 19x a 21x)
+                </button>
               </div>
-              <small class="hint">Primeiro campo: até quantas parcelas. Segundo: % de juros.</small>
-            </label>
-            <label class="field">
-              <span>Juros acima disso (%)</span>
-              <input type="text" inputmode="decimal" id="tx-faixa3" />
-            </label>
-          </div>
-          <div class="row-btns end">
-            <button class="btn small ghost" id="btn-taxas-padrao">Restaurar padrão</button>
-            <span class="saved" id="tx-salvo" hidden>Salvo ✓</span>
-          </div>
-        </div>
-      </section>
+            </div>
 
-      <footer class="footer">
-        Calculadora Moto Chefe · Desenvolvido por Alan Rigon e Alisson Aldias · Todos os direitos reservados.
-      </footer>
-    </main>
+            <div class="field-group" id="campo-parcelas" style="display: none;">
+              <label for="parcelas">Número de parcelas</label>
+              <select id="parcelas">
+                <!-- 1 a 21 parcelas -->
+              </select>
+              <small class="hint">
+                Até 12x: sem juros. 13x a 18x: juros de 5% sobre o total. 19x a 21x: juros de 7,5% sobre o total.
+              </small>
+            </div>
+          </div>
+<section class="card">
+          <div>
+            <h3>Resumo</h3>
+            <div class="resumo-linha">
+              <span>Valor dos produtos</span>
+              <span id="resumo-subtotal">R$ 0,00</span>
+            </div>
+            <div class="resumo-linha">
+              <span>Juros / Desconto</span>
+              <span id="resumo-ajuste">R$ 0,00</span>
+            </div>
+            <div class="resumo-linha destaque">
+              <span>Total</span>
+              <span id="resumo-total">R$ 0,00</span>
+            </div>
+            <div class="resumo-linha" id="linha-parcela" style="display: none;">
+              <span>Valor da parcela</span>
+              <span id="resumo-parcela">R$ 0,00</span>
+            </div>
 
-    <!-- ===== PRÉVIA DO ORÇAMENTO (impressão / PDF) ===== -->
-    <div class="modal" id="modal" hidden>
-      <div class="modal-bar">
-        <strong>Prévia do orçamento</strong>
-        <div class="row-btns">
-          <button class="btn ghost" id="btn-fechar">Fechar</button>
-          <button class="btn ghost" id="btn-whats-2">Copiar p/ WhatsApp</button>
-          <button class="btn primary" id="btn-imprimir">Imprimir / Salvar PDF</button>
-        </div>
-      </div>
-      <div class="modal-scroll">
-        <article class="sheet" id="sheet"></article>
-      </div>
+            <button class="btn ghost full" id="btn-comparar-produtos">
+              📊 Comparar por produto
+            </button>
+            <button class="btn primary full" id="btn-gerar-orcamento">
+              Gerar orçamento
+            </button>
+          </div>
+        </section>
+
+        <footer class="page-footer">
+          <span>Calculadora Moto Chefe - Desenvolvido por Alan Rigon e Alisson Aldias - Todos direitos reservados.</span>
+        </footer>
+      </main>
     </div>
 
-    <div class="toast" id="toast" hidden></div>
-
     <script src="protection.js"></script>
-    <script src="produtos-site.js"></script>
-    <script src="app.js"></script>
+    <script src="script.js"></script>
   </body>
 </html>
+
+
