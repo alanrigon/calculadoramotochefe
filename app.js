@@ -63,13 +63,12 @@
     site: "www.motochefemaringa.com.br",
   };
 
-  const KEY_PRODUTOS = "mc-produtos-v1";
+  const KEY_PRODUTOS = "mc-produtos-v2"; // v2 = tabela com à vista / 12x / 18x / 21x / gerência
   const KEY_TAXAS = "mc-taxas-v1";
   const KEY_RASCUNHO = "mc-rascunho-v1";
 
   // ---------- Taxas ----------
   const TAXAS_PADRAO = {
-    descontoAvista: 5, // %
     maxParcelas: 21,
     semJurosAte: 12,
     faixa2Ate: 18,
@@ -88,15 +87,22 @@
   let uid = Date.now();
   const novoId = () => "p" + (uid++).toString(36);
 
+  const CAMPOS_PRECO = ["avista", "p12", "p18", "p21", "gerencia"];
+
   function produtosDoSite() {
-    return (window.PRODUTOS_SITE || []).map((p) => ({
-      id: novoId(),
-      nome: p.nome,
-      categoria: p.categoria || "Outros",
-      preco: Number(p.preco) || 0,
-      esgotado: !!p.esgotado,
-    }));
+    return (window.PRODUTOS_SITE || []).map((p) => {
+      const o = { id: novoId(), nome: p.nome, categoria: p.categoria || "Outros" };
+      CAMPOS_PRECO.forEach((k) => (o[k] = Number(p[k]) || 0));
+      return o;
+    });
   }
+
+  // Copia dos valores de tabela de um produto (para guardar no item do orçamento)
+  const tabelaDe = (p) => {
+    const t = {};
+    CAMPOS_PRECO.forEach((k) => (t[k] = Number(p[k]) || 0));
+    return t;
+  };
 
   let produtos = store.get(KEY_PRODUTOS, null);
   if (!Array.isArray(produtos) || !produtos.length) {
@@ -116,7 +122,7 @@
     itens: [], // {id, nome, qtd, preco}
     cliente: { nome: "", fone: "", vendedor: "", validade: hojeMais(7), obs: "" },
     usarAvista: true,
-    desconto: false, // 5% NÃO é automático
+    gerencia: false, // desconto gerência só quando selecionado
     usarPrazo: true,
     parcelas: 12,
     entrada: 0,
@@ -130,23 +136,45 @@
   const salvarRascunho = () => store.set(KEY_RASCUNHO, st);
 
   // ---------- Cálculo ----------
-  function calcular() {
-    const subtotal = round2(st.itens.reduce((s, i) => s + (Number(i.qtd) || 0) * (Number(i.preco) || 0), 0));
+  // Fator de ajuste quando o vendedor muda o preço à vista do item:
+  // os valores da tabela (prazo/gerência) acompanham na mesma proporção.
+  const fator = (i) => (i.tab && i.tab.avista ? (Number(i.preco) || 0) / i.tab.avista : 1);
 
-    const descPct = st.desconto ? taxas.descontoAvista : 0;
-    const desconto = round2(subtotal * (descPct / 100));
+  function gerenciaUnit(i) {
+    if (i.tab && i.tab.gerencia && i.tab.avista) return i.tab.gerencia * fator(i);
+    return Number(i.preco) || 0;
+  }
+
+  // Valor TOTAL a prazo de 1 unidade para n parcelas
+  function prazoUnit(i, n) {
+    const t = i.tab;
+    if (t && t.avista && t.p12) {
+      let v = t.p12;
+      if (n > 12) v = n <= 18 ? t.p18 || t.p12 : t.p21 || t.p18 || t.p12;
+      return v * fator(i);
+    }
+    return (Number(i.preco) || 0) * (1 + jurosPara(n) / 100);
+  }
+
+  function calcular() {
+    const itens = st.itens.filter((i) => (Number(i.qtd) || 0) > 0);
+    const soma = (fn) => round2(itens.reduce((s, i) => s + i.qtd * fn(i), 0));
+
+    const subtotal = soma((i) => Number(i.preco) || 0);
+    const totalGerencia = soma(gerenciaUnit);
+    const desconto = st.gerencia ? round2(subtotal - totalGerencia) : 0;
     const totalAvista = round2(subtotal - desconto);
 
     const n = Math.max(1, Math.min(st.parcelas, taxas.maxParcelas));
-    const jurosPct = jurosPara(n);
-    const totalPrazoAuto = round2(subtotal * (1 + jurosPct / 100));
+    const totalPrazoAuto = soma((i) => prazoUnit(i, n));
+    const jurosPct = subtotal ? round2((totalPrazoAuto / subtotal - 1) * 100) : 0;
     const manual = st.totalPrazoManual != null;
     const totalPrazo = manual ? round2(st.totalPrazoManual) : totalPrazoAuto;
     const entrada = Math.min(round2(st.entrada), totalPrazo);
     const financiado = round2(totalPrazo - entrada);
     const parcela = round2(financiado / n);
 
-    return { subtotal, descPct, desconto, totalAvista, n, jurosPct, totalPrazoAuto, totalPrazo, manual, entrada, financiado, parcela };
+    return { subtotal, totalGerencia, desconto, totalAvista, n, jurosPct, totalPrazoAuto, totalPrazo, manual, entrada, financiado, parcela };
   }
 
   // ---------- Renderização: itens ----------
@@ -186,9 +214,8 @@
     const c = calcular();
     $("r-subtotal").textContent = BRL(c.subtotal);
 
-    $("lbl-desc-pct").textContent = pctFmt(taxas.descontoAvista);
-    $("desconto-avista").checked = st.desconto;
-    $("linha-desconto").hidden = !st.desconto;
+    $("desconto-avista").checked = st.gerencia;
+    $("linha-desconto").hidden = !st.gerencia;
     $("r-desconto").textContent = "- " + BRL(c.desconto);
     $("r-avista").textContent = BRL(c.totalAvista);
 
@@ -201,13 +228,7 @@
     if (sel.options.length !== taxas.maxParcelas) {
       sel.innerHTML = "";
       for (let i = 1; i <= taxas.maxParcelas; i++) {
-        const j = jurosPara(i);
-        sel.add(new Option(`${i}x ${j ? "(+" + pctFmt(j) + ")" : "sem juros"}`, i));
-      }
-    } else {
-      for (let i = 1; i <= taxas.maxParcelas; i++) {
-        const j = jurosPara(i);
-        sel.options[i - 1].text = `${i}x ${j ? "(+" + pctFmt(j) + ")" : "sem juros"}`;
+        sel.add(new Option(`${i}x${i <= 12 ? " sem juros" : ""}`, i));
       }
     }
     sel.value = String(c.n);
@@ -217,8 +238,9 @@
       tag.textContent = "valor manual";
       tag.className = "tag warn";
     } else {
-      tag.textContent = c.jurosPct ? "+" + pctFmt(c.jurosPct) + " juros" : "sem juros";
-      tag.className = "tag" + (c.jurosPct ? " warn" : "");
+      const faixa = c.n <= 12 ? "12x" : c.n <= 18 ? "18x" : "21x";
+      tag.textContent = `valor de ${faixa} da tabela`;
+      tag.className = "tag" + (c.n > 12 ? " warn" : "");
     }
     $("btn-recalc-prazo").hidden = !c.manual;
     $("hint-prazo").textContent = c.manual
@@ -259,13 +281,14 @@
         prodId: prod ? prod.id : null,
         nome: prod ? prod.nome : "",
         qtd: 1,
-        preco: prod ? prod.preco : 0,
+        preco: prod ? prod.avista : 0,
+        tab: prod ? tabelaDe(prod) : null,
       });
     }
     salvarRascunho();
     renderItens();
     renderPagamento();
-    if (prod && !prod.preco) toast("Esse produto está sem preço na lista. Digite o valor.");
+    if (prod && !prod.avista) toast("Esse produto está sem preço na lista. Digite o valor.");
   }
 
   $("itens-lista").addEventListener("input", (e) => {
@@ -351,7 +374,7 @@
           (p, i) => `
         <li data-i="${i}" class="${i === 0 ? "sel" : ""}">
           <span>${esc(p.nome)} <small>${esc(p.categoria)}</small></span>
-          <b>${p.preco ? BRL(p.preco) : '<em class="tag">sem preço</em>'}</b>
+          <b>${p.avista ? BRL(p.avista) : '<em class="tag warn">sem preço</em>'}</b>
         </li>`
         )
         .join("");
@@ -412,7 +435,7 @@
 
   // ---------- Pagamento: eventos ----------
   $("desconto-avista").addEventListener("change", (e) => {
-    st.desconto = e.target.checked;
+    st.gerencia = e.target.checked;
     salvarRascunho();
     renderPagamento();
   });
@@ -467,7 +490,7 @@
       busca.focus();
       return false;
     }
-    if (itens.some((i) => !i.preco)) {
+    if (itens.some((i) => !Number(i.preco))) {
       toast("Tem produto sem valor. Preencha antes de gerar.");
       return false;
     }
@@ -512,12 +535,12 @@
       ? `<div class="opt">
           <div class="opt-title">À vista</div>
           ${
-            st.desconto
+            st.gerencia && c.desconto > 0
               ? `<div class="opt-de">de <s>${BRL(c.subtotal)}</s> por</div>`
               : ""
           }
           <div class="opt-valor">${BRL(c.totalAvista)}</div>
-          ${st.desconto ? `<div class="opt-obs">${pctFmt(c.descPct)} de desconto à vista</div>` : `<div class="opt-obs">PIX, dinheiro ou débito</div>`}
+          <div class="opt-obs">${st.gerencia && c.desconto > 0 ? "Condição especial · " : ""}PIX, dinheiro ou débito</div>
         </div>`
       : "";
 
@@ -526,7 +549,7 @@
           <div class="opt-title">A prazo</div>
           ${c.entrada ? `<div class="opt-de">Entrada de ${BRL(c.entrada)} +</div>` : ""}
           <div class="opt-valor">${c.n}x de ${BRL(c.parcela)}</div>
-          <div class="opt-obs">Total a prazo: ${BRL(c.totalPrazo)}${!c.manual && !c.jurosPct ? " · sem juros" : ""}</div>
+          <div class="opt-obs">Total a prazo: ${BRL(c.totalPrazo)}${!c.manual && c.n <= 12 ? " · sem juros" : ""}</div>
         </div>`
       : "";
 
@@ -589,14 +612,14 @@
     l.push("");
     if (st.usarAvista) {
       l.push(
-        st.desconto
-          ? `*À vista:* ~${BRL(c.subtotal)}~ por *${BRL(c.totalAvista)}* (${pctFmt(c.descPct)} de desconto)`
+        st.gerencia && c.desconto > 0
+          ? `*À vista:* ~${BRL(c.subtotal)}~ por *${BRL(c.totalAvista)}* (condição especial)`
           : `*À vista:* ${BRL(c.totalAvista)}`
       );
     }
     if (st.usarPrazo) {
       l.push(
-        `*A prazo:* ${c.entrada ? "entrada de " + BRL(c.entrada) + " + " : ""}${c.n}x de ${BRL(c.parcela)} (total ${BRL(c.totalPrazo)})`
+        `*A prazo:* ${c.entrada ? "entrada de " + BRL(c.entrada) + " + " : ""}${c.n}x de ${BRL(c.parcela)} (total ${BRL(c.totalPrazo)}${!c.manual && c.n <= 12 ? ", sem juros" : ""})`
       );
     }
     if (cli.validade) l.push(`\nVálido até ${dataBR(cli.validade)}`);
@@ -669,11 +692,13 @@
         <tr data-id="${p.id}">
           <td><input class="tp-nome" value="${esc(p.nome)}" /></td>
           <td><input class="tp-cat" value="${esc(p.categoria)}" list="lista-cats" /></td>
+          ${CAMPOS_PRECO.map(
+            (k) => `
           <td class="num">
-            <label class="money ${p.preco ? "" : "vazio"}">
-              <span>R$</span><input class="tp-preco" inputmode="decimal" value="${p.preco ? numFmt(p.preco) : ""}" placeholder="${p.esgotado ? "esgotado no site" : "0,00"}" />
-            </label>
-          </td>
+            <input class="tp-preco ${k === "avista" && !p.avista ? "vazio" : ""}" data-f="${k}" inputmode="decimal"
+              value="${p[k] ? numFmt(p[k]) : ""}" placeholder="${k === "avista" ? "preencher" : "—"}" />
+          </td>`
+          ).join("")}
           <td class="acts">
             <button class="btn small ghost" data-act="add">+ Orçamento</button>
             <button class="item-del" data-act="del" title="Excluir">×</button>
@@ -681,7 +706,7 @@
         </tr>`
           )
           .join("")
-      : `<tr><td colspan="4" class="empty">Nenhum produto.</td></tr>`;
+      : `<tr><td colspan="8" class="empty">Nenhum produto.</td></tr>`;
 
     let dl = $("lista-cats");
     if (!dl) {
@@ -702,8 +727,8 @@
     if (e.target.classList.contains("tp-nome")) p.nome = e.target.value;
     if (e.target.classList.contains("tp-cat")) p.categoria = e.target.value || "Outros";
     if (e.target.classList.contains("tp-preco")) {
-      p.preco = parseBR(e.target.value);
-      e.target.parentElement.classList.toggle("vazio", !p.preco);
+      p[e.target.dataset.f] = parseBR(e.target.value);
+      if (e.target.dataset.f === "avista") e.target.classList.toggle("vazio", !p.avista);
     }
     salvarProdutos();
   });
@@ -738,7 +763,7 @@
 
   $("btn-novo-produto").addEventListener("click", () => {
     const cat = $("filtro-categoria").value || "Outros";
-    const p = { id: novoId(), nome: "Novo produto", categoria: cat, preco: 0 };
+    const p = { id: novoId(), nome: "Novo produto", categoria: cat, avista: 0, p12: 0, p18: 0, p21: 0, gerencia: 0 };
     produtos.unshift(p);
     salvarProdutos();
     $("filtro-produtos").value = "";
@@ -760,7 +785,6 @@
 
   // ---------- Aba Taxas ----------
   const camposTaxas = [
-    ["tx-desconto", "descontoAvista", true],
     ["tx-max", "maxParcelas", false],
     ["tx-semjuros", "semJurosAte", false],
     ["tx-faixa2-ate", "faixa2Ate", false],

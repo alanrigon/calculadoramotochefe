@@ -104,10 +104,10 @@
                 <label class="switch-row">
                   <input type="checkbox" id="desconto-avista" />
                   <span class="switch"></span>
-                  <span>Aplicar <b id="lbl-desc-pct">5%</b> de desconto</span>
+                  <span>Desconto gerência <small class="hint">(só débito, PIX ou dinheiro)</small></span>
                 </label>
                 <div class="pay-line muted" id="linha-desconto" hidden>
-                  <span>Desconto</span><span id="r-desconto">- R$ 0,00</span>
+                  <span>Desconto gerência</span><span id="r-desconto">- R$ 0,00</span>
                 </div>
                 <div class="pay-total">
                   <span>Total à vista</span>
@@ -165,8 +165,8 @@
             <div>
               <h2>Lista de produtos</h2>
               <p class="sub">
-                Preços <b>à vista</b> puxados de motochefemaringa.com.br em
-                <span id="lbl-data-site"></span>. Edite o preço direto na tabela, as mudanças ficam salvas neste navegador.
+                Tabela de preços atualizada em <span id="lbl-data-site"></span>. Os valores de 12x, 18x e 21x são o
+                <b>total</b> a prazo. Edite direto na tabela (fica salvo só neste navegador).
               </p>
             </div>
             <div class="row-btns">
@@ -184,7 +184,11 @@
                 <tr>
                   <th>Produto</th>
                   <th>Categoria</th>
-                  <th class="num">Preço à vista</th>
+                  <th class="num">À vista</th>
+                  <th class="num">12x (total)</th>
+                  <th class="num">18x (total)</th>
+                  <th class="num">21x (total)</th>
+                  <th class="num">Gerência</th>
                   <th></th>
                 </tr>
               </thead>
@@ -200,14 +204,13 @@
           <div class="card-head">
             <div>
               <h2>Taxas e descontos</h2>
-              <p class="sub">Usadas para calcular o valor a prazo automaticamente.</p>
+              <p class="sub">
+                Os produtos da tabela usam os valores de 12x, 18x e 21x da aba Produtos.
+                Estas taxas valem só para itens <b>sem</b> esses valores (acessórios e itens avulsos).
+              </p>
             </div>
           </div>
           <div class="grid-2">
-            <label class="field">
-              <span>Desconto à vista (%)</span>
-              <input type="text" inputmode="decimal" id="tx-desconto" />
-            </label>
             <label class="field">
               <span>Máximo de parcelas</span>
               <input type="number" min="1" max="36" id="tx-max" />
@@ -216,7 +219,6 @@
               <span>Sem juros até (parcelas)</span>
               <input type="number" min="1" max="36" id="tx-semjuros" />
             </label>
-            <span></span>
             <label class="field">
               <span>Juros até <b id="lbl-faixa2"></b> parcelas (%)</span>
               <div class="input-pair">

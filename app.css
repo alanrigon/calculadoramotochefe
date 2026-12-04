@@ -201,10 +201,14 @@ select { cursor: pointer; }
 .tbl td { padding: 4px; border-bottom: 1px solid var(--line); }
 .tbl td input { background: transparent; border-color: transparent; padding: 8px; }
 .tbl td input:hover { border-color: var(--line); }
-.tbl .num { text-align: right; width: 180px; }
+.tbl .num { text-align: right; width: 112px; }
+.tbl .num input { text-align: right; font-variant-numeric: tabular-nums; }
+.tbl input.vazio { border-color: rgba(255, 107, 107, .5); }
+.tbl th.num { white-space: nowrap; }
 .tbl .acts { width: 150px; text-align: right; white-space: nowrap; }
 .tbl tr:hover td { background: rgba(255, 255, 255, .015); }
-.tbl td:nth-child(2) { width: 160px; }
+.tbl td:nth-child(2) { width: 120px; }
+.tbl td:first-child input { min-width: 220px; }
 
 .saved { color: var(--ok); font-size: 13px; }
 
