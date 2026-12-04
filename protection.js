@@ -12,6 +12,10 @@
 
   // Desabilitar seleção de texto (opcional - pode ser removido se necessário)
   document.addEventListener('selectstart', function(e) {
+    // Permite selecionar texto dentro de campos (para editar valores)
+    var t = e.target;
+    if (t && t.closest && t.closest('input, textarea, select, [contenteditable]')) return;
+    if (t && t.nodeType === 3 && t.parentElement && t.parentElement.closest('input, textarea')) return;
     e.preventDefault();
     return false;
   });

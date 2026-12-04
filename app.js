@@ -1,0 +1,799 @@
+// Calculadora Moto Chefe - Desenvolvido por Alan Rigon e Alisson Aldias
+(function () {
+  "use strict";
+
+  // ---------- Utilidades ----------
+  const $ = (id) => document.getElementById(id);
+  const BRL = (v) =>
+    (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const numFmt = (v) =>
+    (Number(v) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const pctFmt = (v) => (Number(v) || 0).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + "%";
+  const round2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
+
+  // Aceita "10.990,00", "10990,5", "10990.50", "R$ 1.000"
+  function parseBR(str) {
+    if (typeof str === "number") return str;
+    let s = String(str || "").replace(/[R$\s]/g, "");
+    if (!s) return 0;
+    if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+    else if ((s.match(/\./g) || []).length > 1) s = s.replace(/\./g, "");
+    else if (/^\d{1,3}\.\d{3}$/.test(s)) s = s.replace(".", "");
+    const n = Number(s);
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  const esc = (s) =>
+    String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  const store = {
+    get(k, fallback) {
+      try {
+        const v = localStorage.getItem(k);
+        return v ? JSON.parse(v) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    },
+    set(k, v) {
+      try {
+        localStorage.setItem(k, JSON.stringify(v));
+      } catch (e) {}
+    },
+    del(k) {
+      try {
+        localStorage.removeItem(k);
+      } catch (e) {}
+    },
+  };
+
+  function toast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => (t.hidden = true), 2200);
+  }
+
+  const KEY_PRODUTOS = "mc-produtos-v1";
+  const KEY_TAXAS = "mc-taxas-v1";
+  const KEY_RASCUNHO = "mc-rascunho-v1";
+
+  // ---------- Taxas ----------
+  const TAXAS_PADRAO = {
+    descontoAvista: 5, // %
+    maxParcelas: 21,
+    semJurosAte: 12,
+    faixa2Ate: 18,
+    faixa2: 5, // %
+    faixa3: 9.19, // %
+  };
+  let taxas = Object.assign({}, TAXAS_PADRAO, store.get(KEY_TAXAS, {}));
+
+  function jurosPara(n) {
+    if (n <= taxas.semJurosAte) return 0;
+    if (n <= taxas.faixa2Ate) return taxas.faixa2;
+    return taxas.faixa3;
+  }
+
+  // ---------- Produtos ----------
+  let uid = Date.now();
+  const novoId = () => "p" + (uid++).toString(36);
+
+  function produtosDoSite() {
+    return (window.PRODUTOS_SITE || []).map((p) => ({
+      id: novoId(),
+      nome: p.nome,
+      categoria: p.categoria || "Outros",
+      preco: Number(p.preco) || 0,
+      esgotado: !!p.esgotado,
+    }));
+  }
+
+  let produtos = store.get(KEY_PRODUTOS, null);
+  if (!Array.isArray(produtos) || !produtos.length) {
+    produtos = produtosDoSite();
+    store.set(KEY_PRODUTOS, produtos);
+  }
+  const salvarProdutos = () => store.set(KEY_PRODUTOS, produtos);
+
+  // ---------- Estado do orçamento ----------
+  function hojeMais(dias) {
+    const d = new Date();
+    d.setDate(d.getDate() + dias);
+    return d.toISOString().slice(0, 10);
+  }
+
+  const ESTADO_VAZIO = () => ({
+    itens: [], // {id, nome, qtd, preco}
+    cliente: { nome: "", fone: "", vendedor: "", validade: hojeMais(7), obs: "" },
+    usarAvista: true,
+    desconto: false, // 5% NÃO é automático
+    usarPrazo: true,
+    parcelas: 12,
+    entrada: 0,
+    totalPrazoManual: null, // null = calculado automaticamente
+  });
+
+  let st = Object.assign(ESTADO_VAZIO(), store.get(KEY_RASCUNHO, {}));
+  // vendedor lembra entre orçamentos
+  if (!st.cliente.vendedor) st.cliente.vendedor = store.get("mc-vendedor", "");
+
+  const salvarRascunho = () => store.set(KEY_RASCUNHO, st);
+
+  // ---------- Cálculo ----------
+  function calcular() {
+    const subtotal = round2(st.itens.reduce((s, i) => s + (Number(i.qtd) || 0) * (Number(i.preco) || 0), 0));
+
+    const descPct = st.desconto ? taxas.descontoAvista : 0;
+    const desconto = round2(subtotal * (descPct / 100));
+    const totalAvista = round2(subtotal - desconto);
+
+    const n = Math.max(1, Math.min(st.parcelas, taxas.maxParcelas));
+    const jurosPct = jurosPara(n);
+    const totalPrazoAuto = round2(subtotal * (1 + jurosPct / 100));
+    const manual = st.totalPrazoManual != null;
+    const totalPrazo = manual ? round2(st.totalPrazoManual) : totalPrazoAuto;
+    const entrada = Math.min(round2(st.entrada), totalPrazo);
+    const financiado = round2(totalPrazo - entrada);
+    const parcela = round2(financiado / n);
+
+    return { subtotal, descPct, desconto, totalAvista, n, jurosPct, totalPrazoAuto, totalPrazo, manual, entrada, financiado, parcela };
+  }
+
+  // ---------- Renderização: itens ----------
+  function renderItens() {
+    const box = $("itens-lista");
+    $("itens-vazio").hidden = st.itens.length > 0;
+    box.innerHTML = st.itens
+      .map(
+        (i) => `
+      <div class="item" data-id="${i.id}">
+        <input class="item-nome" value="${esc(i.nome)}" placeholder="Descrição do produto" />
+        <div class="qtd">
+          <button class="qtd-btn" data-act="menos" aria-label="Diminuir">−</button>
+          <input class="item-qtd" type="number" min="1" value="${i.qtd}" />
+          <button class="qtd-btn" data-act="mais" aria-label="Aumentar">+</button>
+        </div>
+        <label class="money">
+          <span>R$</span>
+          <input class="item-preco" inputmode="decimal" value="${numFmt(i.preco)}" />
+        </label>
+        <strong class="item-total">${BRL(i.qtd * i.preco)}</strong>
+        <button class="item-del" data-act="del" title="Remover">×</button>
+      </div>`
+      )
+      .join("");
+  }
+
+  function atualizarTotaisItens() {
+    document.querySelectorAll("#itens-lista .item").forEach((el) => {
+      const it = st.itens.find((x) => x.id === el.dataset.id);
+      if (it) el.querySelector(".item-total").textContent = BRL(it.qtd * it.preco);
+    });
+  }
+
+  // ---------- Renderização: pagamento ----------
+  function renderPagamento() {
+    const c = calcular();
+    $("r-subtotal").textContent = BRL(c.subtotal);
+
+    $("lbl-desc-pct").textContent = pctFmt(taxas.descontoAvista);
+    $("desconto-avista").checked = st.desconto;
+    $("linha-desconto").hidden = !st.desconto;
+    $("r-desconto").textContent = "- " + BRL(c.desconto);
+    $("r-avista").textContent = BRL(c.totalAvista);
+
+    $("usar-avista").checked = st.usarAvista;
+    $("usar-prazo").checked = st.usarPrazo;
+    $("box-avista").classList.toggle("off", !st.usarAvista);
+    $("box-prazo").classList.toggle("off", !st.usarPrazo);
+
+    const sel = $("parcelas");
+    if (sel.options.length !== taxas.maxParcelas) {
+      sel.innerHTML = "";
+      for (let i = 1; i <= taxas.maxParcelas; i++) {
+        const j = jurosPara(i);
+        sel.add(new Option(`${i}x ${j ? "(+" + pctFmt(j) + ")" : "sem juros"}`, i));
+      }
+    } else {
+      for (let i = 1; i <= taxas.maxParcelas; i++) {
+        const j = jurosPara(i);
+        sel.options[i - 1].text = `${i}x ${j ? "(+" + pctFmt(j) + ")" : "sem juros"}`;
+      }
+    }
+    sel.value = String(c.n);
+
+    const tag = $("lbl-juros");
+    if (c.manual) {
+      tag.textContent = "valor manual";
+      tag.className = "tag warn";
+    } else {
+      tag.textContent = c.jurosPct ? "+" + pctFmt(c.jurosPct) + " juros" : "sem juros";
+      tag.className = "tag" + (c.jurosPct ? " warn" : "");
+    }
+    $("btn-recalc-prazo").hidden = !c.manual;
+    $("hint-prazo").textContent = c.manual
+      ? `Calculado seria ${BRL(c.totalPrazoAuto)}. Clique em ↺ para voltar.`
+      : "Calculado automaticamente. Você pode digitar outro valor.";
+
+    const tp = $("total-prazo");
+    if (document.activeElement !== tp) tp.value = numFmt(c.totalPrazo);
+    const en = $("entrada");
+    if (document.activeElement !== en) en.value = c.entrada ? numFmt(c.entrada) : "";
+
+    $("lbl-parcela").textContent = (c.entrada ? "Entrada + " : "") + `${c.n}x de`;
+    $("r-parcela").textContent = BRL(c.parcela);
+  }
+
+  function render() {
+    renderItens();
+    renderPagamento();
+    renderCliente();
+  }
+
+  function renderCliente() {
+    $("cli-nome").value = st.cliente.nome;
+    $("cli-fone").value = st.cliente.fone;
+    $("cli-vendedor").value = st.cliente.vendedor;
+    $("cli-validade").value = st.cliente.validade;
+    $("cli-obs").value = st.cliente.obs;
+  }
+
+  // ---------- Itens: ações ----------
+  function adicionarItem(prod) {
+    const existente = prod && st.itens.find((i) => i.prodId === prod.id);
+    if (existente) {
+      existente.qtd += 1;
+    } else {
+      st.itens.push({
+        id: novoId(),
+        prodId: prod ? prod.id : null,
+        nome: prod ? prod.nome : "",
+        qtd: 1,
+        preco: prod ? prod.preco : 0,
+      });
+    }
+    salvarRascunho();
+    renderItens();
+    renderPagamento();
+    if (prod && !prod.preco) toast("Esse produto está sem preço na lista. Digite o valor.");
+  }
+
+  $("itens-lista").addEventListener("input", (e) => {
+    const el = e.target.closest(".item");
+    if (!el) return;
+    const it = st.itens.find((x) => x.id === el.dataset.id);
+    if (!it) return;
+    if (e.target.classList.contains("item-nome")) it.nome = e.target.value;
+    if (e.target.classList.contains("item-qtd")) it.qtd = Math.max(0, parseInt(e.target.value, 10) || 0);
+    if (e.target.classList.contains("item-preco")) it.preco = parseBR(e.target.value);
+    salvarRascunho();
+    atualizarTotaisItens();
+    renderPagamento();
+  });
+
+  $("itens-lista").addEventListener(
+    "blur",
+    (e) => {
+      if (e.target.classList.contains("item-preco")) {
+        e.target.value = numFmt(parseBR(e.target.value));
+      }
+      if (e.target.classList.contains("item-qtd") && !(parseInt(e.target.value, 10) > 0)) {
+        const it = st.itens.find((x) => x.id === e.target.closest(".item").dataset.id);
+        it.qtd = 1;
+        e.target.value = 1;
+        salvarRascunho();
+        atualizarTotaisItens();
+        renderPagamento();
+      }
+    },
+    true
+  );
+
+  $("itens-lista").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-act]");
+    if (!btn) return;
+    const el = btn.closest(".item");
+    const idx = st.itens.findIndex((x) => x.id === el.dataset.id);
+    if (idx < 0) return;
+    const it = st.itens[idx];
+    if (btn.dataset.act === "del") st.itens.splice(idx, 1);
+    if (btn.dataset.act === "mais") it.qtd += 1;
+    if (btn.dataset.act === "menos") it.qtd = Math.max(1, it.qtd - 1);
+    salvarRascunho();
+    renderItens();
+    renderPagamento();
+  });
+
+  $("btn-item-avulso").addEventListener("click", () => {
+    adicionarItem(null);
+    const nomes = document.querySelectorAll("#itens-lista .item-nome");
+    nomes[nomes.length - 1]?.focus();
+  });
+
+  // ---------- Busca de produtos ----------
+  const busca = $("busca-produto");
+  const resultados = $("busca-resultados");
+  let resIdx = 0;
+  let resLista = [];
+
+  const normalizar = (s) =>
+    String(s || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "");
+
+  function filtrarProdutos(q) {
+    const termos = normalizar(q).split(/\s+/).filter(Boolean);
+    return produtos.filter((p) => {
+      const alvo = normalizar(p.nome + " " + p.categoria);
+      return termos.every((t) => alvo.includes(t));
+    });
+  }
+
+  function mostrarResultados() {
+    resLista = filtrarProdutos(busca.value);
+    resIdx = 0;
+    if (!resLista.length) {
+      resultados.innerHTML = `<li class="none">Nenhum produto encontrado. Use "+ Item avulso".</li>`;
+    } else {
+      resultados.innerHTML = resLista
+        .map(
+          (p, i) => `
+        <li data-i="${i}" class="${i === 0 ? "sel" : ""}">
+          <span>${esc(p.nome)} <small>${esc(p.categoria)}</small></span>
+          <b>${p.preco ? BRL(p.preco) : '<em class="tag">sem preço</em>'}</b>
+        </li>`
+        )
+        .join("");
+    }
+    resultados.hidden = false;
+  }
+
+  function escolher(i) {
+    const p = resLista[i];
+    if (!p) return;
+    adicionarItem(p);
+    busca.value = "";
+    resultados.hidden = true;
+    busca.blur();
+  }
+
+  busca.addEventListener("focus", mostrarResultados);
+  busca.addEventListener("input", mostrarResultados);
+  busca.addEventListener("keydown", (e) => {
+    const lis = resultados.querySelectorAll("li[data-i]");
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!lis.length) return;
+      resIdx = (resIdx + (e.key === "ArrowDown" ? 1 : -1) + lis.length) % lis.length;
+      lis.forEach((li, i) => li.classList.toggle("sel", i === resIdx));
+      lis[resIdx].scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      escolher(resIdx);
+    } else if (e.key === "Escape") {
+      resultados.hidden = true;
+      busca.blur();
+    }
+  });
+  resultados.addEventListener("mousedown", (e) => {
+    const li = e.target.closest("li[data-i]");
+    if (li) {
+      e.preventDefault();
+      escolher(Number(li.dataset.i));
+    }
+  });
+  busca.addEventListener("blur", () => setTimeout(() => (resultados.hidden = true), 120));
+
+  // ---------- Cliente ----------
+  [
+    ["cli-nome", "nome"],
+    ["cli-fone", "fone"],
+    ["cli-vendedor", "vendedor"],
+    ["cli-validade", "validade"],
+    ["cli-obs", "obs"],
+  ].forEach(([id, campo]) => {
+    $(id).addEventListener("input", (e) => {
+      st.cliente[campo] = e.target.value;
+      if (campo === "vendedor") store.set("mc-vendedor", e.target.value);
+      salvarRascunho();
+    });
+  });
+
+  // ---------- Pagamento: eventos ----------
+  $("desconto-avista").addEventListener("change", (e) => {
+    st.desconto = e.target.checked;
+    salvarRascunho();
+    renderPagamento();
+  });
+  $("usar-avista").addEventListener("change", (e) => {
+    st.usarAvista = e.target.checked;
+    salvarRascunho();
+    renderPagamento();
+  });
+  $("usar-prazo").addEventListener("change", (e) => {
+    st.usarPrazo = e.target.checked;
+    salvarRascunho();
+    renderPagamento();
+  });
+  $("parcelas").addEventListener("change", (e) => {
+    st.parcelas = parseInt(e.target.value, 10) || 1;
+    st.totalPrazoManual = null; // ao trocar parcelas, recalcula
+    salvarRascunho();
+    renderPagamento();
+  });
+  $("total-prazo").addEventListener("input", (e) => {
+    st.totalPrazoManual = e.target.value.trim() === "" ? null : parseBR(e.target.value);
+    salvarRascunho();
+    renderPagamento();
+  });
+  $("total-prazo").addEventListener("blur", () => renderPagamento());
+  $("entrada").addEventListener("input", (e) => {
+    st.entrada = parseBR(e.target.value);
+    salvarRascunho();
+    renderPagamento();
+  });
+  $("entrada").addEventListener("blur", () => renderPagamento());
+  $("btn-recalc-prazo").addEventListener("click", () => {
+    st.totalPrazoManual = null;
+    salvarRascunho();
+    renderPagamento();
+  });
+
+  $("btn-limpar").addEventListener("click", () => {
+    if (st.itens.length && !confirm("Começar um novo orçamento? Os dados atuais serão apagados.")) return;
+    const vendedor = st.cliente.vendedor;
+    st = ESTADO_VAZIO();
+    st.cliente.vendedor = vendedor;
+    salvarRascunho();
+    render();
+  });
+
+  // ---------- Gerar orçamento ----------
+  function validar() {
+    const itens = st.itens.filter((i) => i.qtd > 0);
+    if (!itens.length) {
+      toast("Adicione pelo menos um produto.");
+      busca.focus();
+      return false;
+    }
+    if (itens.some((i) => !i.preco)) {
+      toast("Tem produto sem valor. Preencha antes de gerar.");
+      return false;
+    }
+    if (!st.usarAvista && !st.usarPrazo) {
+      toast("Marque À vista e/ou A prazo.");
+      return false;
+    }
+    return true;
+  }
+
+  const dataBR = (iso) => {
+    if (!iso) return "";
+    const [y, m, d] = iso.split("-");
+    return `${d}/${m}/${y}`;
+  };
+
+  function numeroOrcamento() {
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, "0");
+    return `${String(d.getFullYear()).slice(2)}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+  }
+
+  function montarFolha() {
+    const c = calcular();
+    const cli = st.cliente;
+    const itens = st.itens.filter((i) => i.qtd > 0);
+    const hoje = new Date().toLocaleDateString("pt-BR");
+
+    const linhas = itens
+      .map(
+        (i) => `
+        <tr>
+          <td>${esc(i.nome) || "Produto"}</td>
+          <td class="c">${i.qtd}</td>
+          <td class="r">${BRL(i.preco)}</td>
+          <td class="r">${BRL(i.qtd * i.preco)}</td>
+        </tr>`
+      )
+      .join("");
+
+    const blocoAvista = st.usarAvista
+      ? `<div class="opt">
+          <div class="opt-title">À vista</div>
+          ${
+            st.desconto
+              ? `<div class="opt-de">de <s>${BRL(c.subtotal)}</s> por</div>`
+              : ""
+          }
+          <div class="opt-valor">${BRL(c.totalAvista)}</div>
+          ${st.desconto ? `<div class="opt-obs">${pctFmt(c.descPct)} de desconto à vista</div>` : `<div class="opt-obs">PIX, dinheiro ou débito</div>`}
+        </div>`
+      : "";
+
+    const blocoPrazo = st.usarPrazo
+      ? `<div class="opt">
+          <div class="opt-title">A prazo</div>
+          ${c.entrada ? `<div class="opt-de">Entrada de ${BRL(c.entrada)} +</div>` : ""}
+          <div class="opt-valor">${c.n}x de ${BRL(c.parcela)}</div>
+          <div class="opt-obs">Total a prazo: ${BRL(c.totalPrazo)}${!c.manual && !c.jurosPct ? " · sem juros" : ""}</div>
+        </div>`
+      : "";
+
+    $("sheet").innerHTML = `
+      <header class="sh-head">
+        <img src="moto-chefe-maringa2-19.webp" alt="Moto Chefe" />
+        <div class="sh-title">
+          <h1>Orçamento</h1>
+          <div>Nº ${numeroOrcamento()} · Emitido em ${hoje}</div>
+          ${cli.validade ? `<div>Válido até <b>${dataBR(cli.validade)}</b></div>` : ""}
+        </div>
+      </header>
+
+      ${
+        cli.nome || cli.fone
+          ? `<section class="sh-cli">
+          <div><span>Cliente</span><b>${esc(cli.nome) || "-"}</b></div>
+          <div><span>Telefone</span><b>${esc(cli.fone) || "-"}</b></div>
+          ${cli.vendedor ? `<div><span>Vendedor</span><b>${esc(cli.vendedor)}</b></div>` : ""}
+        </section>`
+          : ""
+      }
+
+      <table class="sh-tbl">
+        <thead><tr><th>Produto</th><th class="c">Qtd.</th><th class="r">Valor unit.</th><th class="r">Total</th></tr></thead>
+        <tbody>${linhas}</tbody>
+        <tfoot><tr><td colspan="3">Valor dos produtos</td><td class="r">${BRL(c.subtotal)}</td></tr></tfoot>
+      </table>
+
+      <section class="sh-opts ${st.usarAvista && st.usarPrazo ? "two" : ""}">
+        ${blocoAvista}${blocoPrazo}
+      </section>
+
+      ${cli.obs ? `<section class="sh-obs"><span>Observações</span><p>${esc(cli.obs).replace(/\n/g, "<br>")}</p></section>` : ""}
+
+      <footer class="sh-foot">
+        Moto Chefe Maringá · www.motochefemaringa.com.br<br />
+        Valores sujeitos a alteração após a validade do orçamento.
+      </footer>`;
+  }
+
+  function textoWhats() {
+    const c = calcular();
+    const cli = st.cliente;
+    const itens = st.itens.filter((i) => i.qtd > 0);
+    const l = [];
+    l.push("*ORÇAMENTO - MOTO CHEFE MARINGÁ*");
+    if (cli.nome) l.push(`Cliente: ${cli.nome}`);
+    l.push("");
+    itens.forEach((i) => l.push(`• ${i.qtd}x ${i.nome || "Produto"} - ${BRL(i.qtd * i.preco)}`));
+    l.push("");
+    if (st.usarAvista) {
+      l.push(
+        st.desconto
+          ? `*À vista:* ~${BRL(c.subtotal)}~ por *${BRL(c.totalAvista)}* (${pctFmt(c.descPct)} de desconto)`
+          : `*À vista:* ${BRL(c.totalAvista)}`
+      );
+    }
+    if (st.usarPrazo) {
+      l.push(
+        `*A prazo:* ${c.entrada ? "entrada de " + BRL(c.entrada) + " + " : ""}${c.n}x de ${BRL(c.parcela)} (total ${BRL(c.totalPrazo)})`
+      );
+    }
+    if (cli.validade) l.push(`\nVálido até ${dataBR(cli.validade)}`);
+    if (cli.obs) l.push(`Obs.: ${cli.obs}`);
+    if (cli.vendedor) l.push(`\nAtendimento: ${cli.vendedor}`);
+    return l.join("\n");
+  }
+
+  async function copiarWhats() {
+    if (!validar()) return;
+    const txt = textoWhats();
+    try {
+      await navigator.clipboard.writeText(txt);
+    } catch (e) {
+      const ta = document.createElement("textarea");
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    toast("Texto copiado! É só colar no WhatsApp.");
+  }
+
+  $("btn-gerar").addEventListener("click", () => {
+    if (!validar()) return;
+    montarFolha();
+    $("modal").hidden = false;
+    document.body.classList.add("no-scroll");
+  });
+  $("btn-fechar").addEventListener("click", () => {
+    $("modal").hidden = true;
+    document.body.classList.remove("no-scroll");
+  });
+  $("btn-imprimir").addEventListener("click", () => {
+    const nome = (st.cliente.nome || "cliente").trim().replace(/[^\p{L}\p{N} _-]/gu, "");
+    const tituloAntigo = document.title;
+    document.title = `Orçamento Moto Chefe - ${nome}`;
+    window.print();
+    setTimeout(() => (document.title = tituloAntigo), 500);
+  });
+  $("btn-whats").addEventListener("click", copiarWhats);
+  $("btn-whats-2").addEventListener("click", copiarWhats);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !$("modal").hidden) $("btn-fechar").click();
+  });
+
+  // ---------- Aba Produtos ----------
+  function renderCategorias() {
+    const sel = $("filtro-categoria");
+    const atual = sel.value;
+    const cats = [...new Set(produtos.map((p) => p.categoria))].sort();
+    sel.innerHTML = `<option value="">Todas as categorias</option>` + cats.map((c) => `<option>${esc(c)}</option>`).join("");
+    sel.value = cats.includes(atual) ? atual : "";
+  }
+
+  function renderTabelaProdutos() {
+    const q = $("filtro-produtos").value;
+    const cat = $("filtro-categoria").value;
+    const lista = filtrarProdutos(q).filter((p) => !cat || p.categoria === cat);
+    $("tbl-produtos").innerHTML = lista.length
+      ? lista
+          .map(
+            (p) => `
+        <tr data-id="${p.id}">
+          <td><input class="tp-nome" value="${esc(p.nome)}" /></td>
+          <td><input class="tp-cat" value="${esc(p.categoria)}" list="lista-cats" /></td>
+          <td class="num">
+            <label class="money ${p.preco ? "" : "vazio"}">
+              <span>R$</span><input class="tp-preco" inputmode="decimal" value="${p.preco ? numFmt(p.preco) : ""}" placeholder="${p.esgotado ? "esgotado no site" : "0,00"}" />
+            </label>
+          </td>
+          <td class="acts">
+            <button class="btn small ghost" data-act="add">+ Orçamento</button>
+            <button class="item-del" data-act="del" title="Excluir">×</button>
+          </td>
+        </tr>`
+          )
+          .join("")
+      : `<tr><td colspan="4" class="empty">Nenhum produto.</td></tr>`;
+
+    let dl = $("lista-cats");
+    if (!dl) {
+      dl = document.createElement("datalist");
+      dl.id = "lista-cats";
+      document.body.appendChild(dl);
+    }
+    dl.innerHTML = [...new Set(produtos.map((p) => p.categoria))].map((c) => `<option value="${esc(c)}">`).join("");
+  }
+
+  $("filtro-produtos").addEventListener("input", renderTabelaProdutos);
+  $("filtro-categoria").addEventListener("change", renderTabelaProdutos);
+
+  $("tbl-produtos").addEventListener("input", (e) => {
+    const tr = e.target.closest("tr[data-id]");
+    const p = tr && produtos.find((x) => x.id === tr.dataset.id);
+    if (!p) return;
+    if (e.target.classList.contains("tp-nome")) p.nome = e.target.value;
+    if (e.target.classList.contains("tp-cat")) p.categoria = e.target.value || "Outros";
+    if (e.target.classList.contains("tp-preco")) {
+      p.preco = parseBR(e.target.value);
+      e.target.parentElement.classList.toggle("vazio", !p.preco);
+    }
+    salvarProdutos();
+  });
+  $("tbl-produtos").addEventListener(
+    "blur",
+    (e) => {
+      if (e.target.classList.contains("tp-preco") && e.target.value) {
+        e.target.value = numFmt(parseBR(e.target.value));
+      }
+      if (e.target.classList.contains("tp-cat")) renderCategorias();
+    },
+    true
+  );
+  $("tbl-produtos").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-act]");
+    if (!btn) return;
+    const tr = btn.closest("tr[data-id]");
+    const p = produtos.find((x) => x.id === tr.dataset.id);
+    if (!p) return;
+    if (btn.dataset.act === "del") {
+      if (!confirm(`Excluir "${p.nome}" da lista?`)) return;
+      produtos = produtos.filter((x) => x !== p);
+      salvarProdutos();
+      renderCategorias();
+      renderTabelaProdutos();
+    }
+    if (btn.dataset.act === "add") {
+      adicionarItem(p);
+      toast(`"${p.nome}" adicionado ao orçamento.`);
+    }
+  });
+
+  $("btn-novo-produto").addEventListener("click", () => {
+    const cat = $("filtro-categoria").value || "Outros";
+    const p = { id: novoId(), nome: "Novo produto", categoria: cat, preco: 0 };
+    produtos.unshift(p);
+    salvarProdutos();
+    $("filtro-produtos").value = "";
+    renderCategorias();
+    renderTabelaProdutos();
+    const input = document.querySelector(`tr[data-id="${p.id}"] .tp-nome`);
+    input?.focus();
+    input?.select();
+  });
+
+  $("btn-restaurar").addEventListener("click", () => {
+    if (!confirm("Voltar a lista e os preços para os do site? Suas edições na lista serão perdidas.")) return;
+    produtos = produtosDoSite();
+    salvarProdutos();
+    renderCategorias();
+    renderTabelaProdutos();
+    toast("Lista restaurada.");
+  });
+
+  // ---------- Aba Taxas ----------
+  const camposTaxas = [
+    ["tx-desconto", "descontoAvista", true],
+    ["tx-max", "maxParcelas", false],
+    ["tx-semjuros", "semJurosAte", false],
+    ["tx-faixa2-ate", "faixa2Ate", false],
+    ["tx-faixa2", "faixa2", true],
+    ["tx-faixa3", "faixa3", true],
+  ];
+  function renderTaxas() {
+    camposTaxas.forEach(([id, k, dec]) => {
+      if (document.activeElement !== $(id)) $(id).value = dec ? String(taxas[k]).replace(".", ",") : taxas[k];
+    });
+    $("lbl-faixa2").textContent = taxas.faixa2Ate;
+  }
+  camposTaxas.forEach(([id, k, dec]) => {
+    $(id).addEventListener("input", (e) => {
+      let v = dec ? parseBR(e.target.value) : parseInt(e.target.value, 10) || 0;
+      if (!dec) v = Math.max(1, Math.min(36, v));
+      taxas[k] = v;
+      if (taxas.faixa2Ate < taxas.semJurosAte) taxas.faixa2Ate = taxas.semJurosAte;
+      store.set(KEY_TAXAS, taxas);
+      $("lbl-faixa2").textContent = taxas.faixa2Ate;
+      const s = $("tx-salvo");
+      s.hidden = false;
+      clearTimeout(s._t);
+      s._t = setTimeout(() => (s.hidden = true), 1200);
+      renderPagamento();
+    });
+    $(id).addEventListener("blur", renderTaxas);
+  });
+  $("btn-taxas-padrao").addEventListener("click", () => {
+    taxas = Object.assign({}, TAXAS_PADRAO);
+    store.set(KEY_TAXAS, taxas);
+    renderTaxas();
+    renderPagamento();
+    toast("Taxas restauradas.");
+  });
+
+  // ---------- Abas ----------
+  document.querySelectorAll(".tab[data-view]").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      document.querySelectorAll(".tab[data-view]").forEach((t) => t.classList.toggle("active", t === tab));
+      document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + tab.dataset.view));
+      if (tab.dataset.view === "produtos") {
+        renderCategorias();
+        renderTabelaProdutos();
+      }
+      if (tab.dataset.view === "taxas") renderTaxas();
+      if (tab.dataset.view === "orcamento") {
+        renderItens();
+        renderPagamento();
+      }
+    });
+  });
+
+  // ---------- Início ----------
+  const dt = window.PRODUTOS_SITE_ATUALIZADO_EM || "";
+  $("lbl-data-site").textContent = dataBR(dt);
+  render();
+})();
