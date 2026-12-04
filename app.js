@@ -55,6 +55,14 @@
     toast._t = setTimeout(() => (t.hidden = true), 2200);
   }
 
+  // ---------- Dados da loja (aparecem no orçamento) ----------
+  const LOJA = {
+    nome: "Moto Chefe Maringá",
+    telefones: ["(44) 9 8838-1000", "(44) 3346-1866"],
+    endereco: "Av. São Paulo, 451 - Sala 01 - Centro, Maringá/PR",
+    site: "www.motochefemaringa.com.br",
+  };
+
   const KEY_PRODUTOS = "mc-produtos-v1";
   const KEY_TAXAS = "mc-taxas-v1";
   const KEY_RASCUNHO = "mc-rascunho-v1";
@@ -524,7 +532,15 @@
 
     $("sheet").innerHTML = `
       <header class="sh-head">
-        <img src="moto-chefe-maringa2-19.webp" alt="Moto Chefe" />
+        <div class="sh-loja">
+          <img src="moto-chefe-maringa2-19.webp" alt="Moto Chefe" />
+          <div>
+            <strong>${LOJA.nome}</strong>
+            ${LOJA.telefones.map((t) => `<span>${t}</span>`).join("")}
+            <span>${LOJA.endereco}</span>
+            <a href="https://${LOJA.site}">${LOJA.site}</a>
+          </div>
+        </div>
         <div class="sh-title">
           <h1>Orçamento</h1>
           <div>Nº ${numeroOrcamento()} · Emitido em ${hoje}</div>
@@ -555,7 +571,8 @@
       ${cli.obs ? `<section class="sh-obs"><span>Observações</span><p>${esc(cli.obs).replace(/\n/g, "<br>")}</p></section>` : ""}
 
       <footer class="sh-foot">
-        Moto Chefe Maringá · www.motochefemaringa.com.br<br />
+        ${LOJA.nome} · ${LOJA.telefones.join(" · ")} · ${LOJA.site}<br />
+        ${LOJA.endereco}<br />
         Valores sujeitos a alteração após a validade do orçamento.
       </footer>`;
   }
@@ -585,6 +602,11 @@
     if (cli.validade) l.push(`\nVálido até ${dataBR(cli.validade)}`);
     if (cli.obs) l.push(`Obs.: ${cli.obs}`);
     if (cli.vendedor) l.push(`\nAtendimento: ${cli.vendedor}`);
+    l.push("");
+    l.push(`*${LOJA.nome}*`);
+    l.push(`📞 ${LOJA.telefones.join(" / ")}`);
+    l.push(`📍 ${LOJA.endereco}`);
+    l.push(`🌐 ${LOJA.site}`);
     return l.join("\n");
   }
 
