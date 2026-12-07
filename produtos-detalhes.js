@@ -66,7 +66,7 @@ window.PRODUTOS_DETALHES = (function () {
       ficha: ficha("1.000 W", "32 km/h", "até 45 km", "lítio 60 V 20 Ah, removível", "180 kg"),
     },
     "Moto Elétrica RET 1000W": {
-      foto: "",
+      foto: "fotos/ret.jpg",
       video: yt("5_4yj448in8"),
       site: SITE + "/autopropelido/bicicleta-eletrica-ret-1000w-sem-cnh-ventane-motors",
       ficha: ficha("1.000 W", "32 km/h", "até 45 km", "lítio 60 V 20 Ah", "180 kg"),
@@ -84,7 +84,7 @@ window.PRODUTOS_DETALHES = (function () {
       ficha: ficha("1.000 W (pico 3.000 W)", "32 km/h", "até 60 km", "lítio 60 V 30 Ah", "180 kg"),
     },
     "Moto Elétrica R10 1000W - Ronaldinho": {
-      foto: "",
+      foto: "fotos/r10.jpg",
       video: "",
       site: SITE + "/autopropelido/moto-eletrica-r10-1000w-sem-cnh-ronaldinho-motochefe",
       ficha: ficha("1.000 W (pico 3.000 W)", "32 km/h", "até 70 km", "lítio ferro fosfato 60 V 30 Ah", "160 kg"),
@@ -122,13 +122,13 @@ window.PRODUTOS_DETALHES = (function () {
       ficha: ficha("1.000 W", "32 km/h", "50 a 60 km", "lítio fosfato 60 V 24 Ah, removível", "160 kg", IP67_GARANTIA),
     },
     "Scooter Elétrica X11 3000W": {
-      foto: "",
+      foto: "fotos/x11.jpg",
       video: yt("YYBwSQX5bzs"),
       site: SITE + "/scooters/scooter-eletrica-x11-3000w-moto-chefe",
       ficha: ficha("3.000 W", "75 km/h", "até 50 km", "lítio 60 V 25 Ah", "180 kg"),
     },
     "Scooter Elétrica MC20 Sport 3000W": {
-      foto: "",
+      foto: "fotos/mc20.jpg",
       video: yt("SSPiPb0i61A"),
       site: SITE + "/scooters/scooter-eletrica-mc20-sport-3000w-moto-chefe",
       ficha: ficha("3.000 W", "60 km/h", "até 50 km", "lítio 60 V 25 Ah", "200 kg"),
@@ -154,13 +154,13 @@ window.PRODUTOS_DETALHES = (function () {
       ficha: ficha("1.000 W", "32 km/h", "até 55 km", "lítio 60 V 20 Ah", "180 kg"),
     },
     "Triciclo Elétrico X15 3000W": {
-      foto: "",
+      foto: "fotos/x15.jpg",
       video: yt("tXwDqDzWIXA"),
       site: SITE + "/triciclos/triciclo-eletrico-x15-3000w-moto-chefe",
       ficha: ficha("3.000 W", "75 km/h", "40 a 45 km", "lítio 60 V 25 Ah, removível", "180 kg"),
     },
     "Triciclo Elétrico VED 1000W (Ventane)": {
-      foto: "",
+      foto: "fotos/ved.jpg",
       video: yt("aW7gi5EB6lE"),
       site: SITE + "/triciclos/triciclo-eletrico-ved-1000w-ventane-motors",
       ficha: ficha("1.000 W", "32 km/h", "35 a 40 km", "lítio 60 V 20 Ah", "160 kg"),
