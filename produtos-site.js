@@ -17,12 +17,10 @@ window.PRODUTOS_SITE_ATUALIZADO_EM = "2026-12-04";
 
 window.PRODUTOS_SITE = [
   // Patinetes
-  { nome: "Patinete Elétrico P8 350W", categoria: "Patinetes", avista: 2990, p12: 3190, p18: 3349, p21: 3490, gerencia: 2800 },
   { nome: "Patinete Elétrico P10 500W c/ Banco", categoria: "Patinetes", avista: 4390, p12: 4590, p18: 4820, p21: 4990, gerencia: 3990 },
 
   // Bicicletas
   { nome: "Bicicleta Elétrica PITICA 600W", categoria: "Bicicletas", avista: 4990, p12: 5490, p18: 5690, p21: 5990, gerencia: 4750 },
-  { nome: "Bicicleta Elétrica JOY LÍTIO", categoria: "Bicicletas", avista: 6260, p12: 6590, p18: 6920, p21: 7200, gerencia: 5990 },
   { nome: "Bicicleta Elétrica JOY SUPER 800W", categoria: "Bicicletas", avista: 6590, p12: 6990, p18: 7390, p21: 7890, gerencia: 6300 },
   { nome: "Bicicleta Elétrica BOB 1000W", categoria: "Bicicletas", avista: 7590, p12: 7990, p18: 8390, p21: 8690, gerencia: 7300 },
 

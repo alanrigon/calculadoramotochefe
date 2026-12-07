@@ -19,6 +19,7 @@
       </div>
       <nav class="tabs" role="tablist">
         <button class="tab active" data-view="orcamento">Orçamento</button>
+        <button class="tab" data-view="cotacao">Cotação</button>
         <button class="tab" data-view="produtos">Produtos</button>
         <button class="tab" data-view="taxas">Taxas</button>
         <a class="tab tab-link" href="pedido-venda.html">Pedido de venda ↗</a>
@@ -158,6 +159,62 @@
         </div>
       </section>
 
+      <!-- ===== COTAÇÃO (PDF com fotos) ===== -->
+      <section class="view" id="view-cotacao">
+        <div class="layout">
+          <div class="col-main">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2><span class="step">1</span> Produtos da cotação</h2>
+                  <p class="sub">O valor vem do preço à vista da tabela. Para uma condição especial, é só digitar outro valor.</p>
+                </div>
+              </div>
+              <div class="search">
+                <input type="search" id="cot-busca" placeholder="Buscar produto para adicionar… (ex: X12, GIGA, JET)" autocomplete="off" />
+                <ul class="search-results" id="cot-resultados" hidden></ul>
+              </div>
+              <div id="cot-itens" class="itens"></div>
+              <p class="empty" id="cot-vazio">Nenhum produto ainda. Busque acima e clique para adicionar.</p>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><h2><span class="step">2</span> Cliente e atendimento</h2></div>
+              <div class="grid-2">
+                <label class="field"><span>Cliente</span><input type="text" id="cot-cliente" placeholder="Nome do cliente ou empresa" /></label>
+                <label class="field"><span>Finalidade</span><input type="text" id="cot-finalidade" placeholder="Ex.: cotação para sorteio" /></label>
+                <label class="field"><span>Vendedor</span><input type="text" id="cot-vendedor" placeholder="Quem está atendendo" /></label>
+                <label class="field"><span>Telefone do vendedor (opcional)</span><input type="tel" id="cot-vendedor-fone" placeholder="(44) 9 0000-0000" /></label>
+                <label class="field"><span>Forma de pagamento</span>
+                  <select id="cot-pagamento">
+                    <option>À vista (PIX, dinheiro ou débito)</option>
+                    <option>À vista ou parcelado no cartão</option>
+                    <option>Cartão de crédito</option>
+                    <option>Boleto</option>
+                    <option>A combinar</option>
+                    <option value="__outro">Outra (escrever)…</option>
+                  </select>
+                </label>
+                <label class="field" id="cot-pag-outro-wrap" hidden><span>Descreva a forma de pagamento</span><input type="text" id="cot-pag-outro" placeholder="Ex.: 50% de entrada + 50% na entrega" /></label>
+                <label class="field"><span>Validade</span><input type="date" id="cot-validade" /></label>
+                <label class="field span-2"><span>Observações (opcional)</span><textarea id="cot-obs" rows="2" placeholder="Prazo de entrega, cores, brindes…"></textarea></label>
+              </div>
+            </div>
+          </div>
+
+          <aside class="col-side">
+            <div class="card sticky">
+              <div class="card-head"><h2><span class="step">3</span> Gerar PDF</h2></div>
+              <label class="switch-row"><input type="checkbox" id="cot-mostrar-total" checked /><span class="switch"></span><span>Mostrar total por modelo no resumo</span></label>
+              <label class="switch-row" style="margin-top:10px"><input type="checkbox" id="cot-mostrar-sobre" checked /><span class="switch"></span><span>Incluir "Sobre a Moto Chefe"</span></label>
+              <div class="cot-check" id="cot-check"></div>
+              <button class="btn primary full" id="cot-gerar">Gerar cotação em PDF</button>
+              <div class="row-btns"><button class="btn ghost danger" id="cot-limpar">Nova cotação</button></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
       <!-- ===== PRODUTOS ===== -->
       <section class="view" id="view-produtos">
         <div class="card">
@@ -259,10 +316,26 @@
       </div>
     </div>
 
+    <!-- ===== PRÉVIA DA COTAÇÃO ===== -->
+    <div class="modal" id="modal-cot" hidden>
+      <div class="modal-bar">
+        <strong>Prévia da cotação</strong>
+        <div class="row-btns">
+          <button class="btn ghost" id="cot-fechar">Fechar</button>
+          <button class="btn primary" id="cot-imprimir">Salvar PDF / Imprimir</button>
+        </div>
+      </div>
+      <div class="modal-scroll">
+        <article class="cot-sheet" id="cot-sheet"></article>
+      </div>
+    </div>
+
     <div class="toast" id="toast" hidden></div>
 
     <script src="protection.js"></script>
     <script src="produtos-site.js"></script>
+    <script src="produtos-detalhes.js"></script>
     <script src="app.js"></script>
+    <script src="cotacao.js"></script>
   </body>
 </html>
