@@ -17,7 +17,6 @@ window.PRODUTOS_SITE_ATUALIZADO_EM = "2026-12-04";
 
 window.PRODUTOS_SITE = [
   // Patinetes
-  { nome: "Patinete Elétrico P8 350W", categoria: "Patinetes", avista: 2990, p12: 3190, p18: 3349, p21: 3490, gerencia: 2800 },
   { nome: "Patinete Elétrico P10 500W c/ Banco", categoria: "Patinetes", avista: 4390, p12: 4590, p18: 4820, p21: 4990, gerencia: 3990 },
 
   // Bicicletas

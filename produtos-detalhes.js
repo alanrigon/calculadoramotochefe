@@ -31,12 +31,6 @@ window.PRODUTOS_DETALHES = (function () {
 
   return {
     // ---- Patinetes ----
-    "Patinete Elétrico P8 350W": {
-      foto: "",
-      video: yt("S_tEkfcL6_k"),
-      site: SITE + "/patinetes/patinete-eletrico-p8-350w-dobravel-ate-120kg-infantil-adulto-moto-chefe",
-      ficha: ficha("350 W", "25 km/h", "até 20 km", "lítio 36 V 7,8 Ah", "120 kg"),
-    },
     "Patinete Elétrico P10 500W c/ Banco": {
       foto: "",
       video: yt("TYFc-7W88L4"),

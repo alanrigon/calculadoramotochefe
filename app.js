@@ -63,7 +63,7 @@
     site: "www.motochefemaringa.com.br",
   };
 
-  const KEY_PRODUTOS = "mc-produtos-v4"; // v2 = tabela com à vista / 12x / 18x / 21x / gerência
+  const KEY_PRODUTOS = "mc-produtos-v5"; // v2 = tabela com à vista / 12x / 18x / 21x / gerência
   const KEY_TAXAS = "mc-taxas-v1";
   const KEY_RASCUNHO = "mc-rascunho-v1";
 
