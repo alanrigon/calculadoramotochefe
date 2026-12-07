@@ -41,7 +41,7 @@ window.PRODUTOS_DETALHES = (function () {
       foto: "",
       video: yt("TYFc-7W88L4"),
       site: SITE + "/patinetes/patinete-eletrico-p10-800w-dobravel-ate-120kg-c-banco-moto-chefe",
-      ficha: ficha("500 W", "32 km/h", "", "lítio 48 V 11 Ah", "120 kg"),
+      ficha: ficha("500 W", "32 km/h", "até 35 km", "lítio 48 V 11 Ah", "120 kg"),
     },
 
     // ---- Bicicletas ----
@@ -50,12 +50,6 @@ window.PRODUTOS_DETALHES = (function () {
       video: yt("YEiMhNugThg"),
       site: SITE + "/todos/bicicleta-eletrica-pitica-600w-sem-cnh-moto-chefe",
       ficha: ficha("600 W", "32 km/h", "30 a 35 km", "lítio 48 V 15 Ah, removível", "130 kg"),
-    },
-    "Bicicleta Elétrica JOY LÍTIO": {
-      foto: "",
-      video: "",
-      site: "",
-      ficha: [],
     },
     "Bicicleta Elétrica JOY SUPER 800W": {
       foto: "",
