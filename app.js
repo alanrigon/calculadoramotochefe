@@ -358,13 +358,22 @@
       .normalize("NFD")
       .replace(/[̀-ͯ]/g, "");
 
-  function filtrarProdutos(q) {
+  // Busca: todos os termos precisam aparecer; resultados com palavra inteira/início de palavra vêm primeiro
+  function buscarProdutos(lista, q) {
     const termos = normalizar(q).split(/\s+/).filter(Boolean);
-    return produtos.filter((p) => {
-      const alvo = normalizar(p.nome + " " + p.categoria);
-      return termos.every((t) => alvo.includes(t));
-    });
+    return lista
+      .map((p, i) => {
+        const alvo = normalizar(p.nome + " " + p.categoria);
+        if (!termos.every((t) => alvo.includes(t))) return null;
+        const palavras = alvo.split(/[^a-z0-9]+/);
+        const score = termos.reduce((s, t) => s + (palavras.includes(t) ? 2 : palavras.some((w) => w.startsWith(t)) ? 1 : 0), 0);
+        return { p, i, score };
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.score - a.score || a.i - b.i)
+      .map((x) => x.p);
   }
+  const filtrarProdutos = (q) => buscarProdutos(produtos, q);
 
   function mostrarResultados() {
     resLista = filtrarProdutos(busca.value);
@@ -848,7 +857,7 @@
   });
 
   // ---------- Compartilhado com cotacao.js ----------
-  window.MC = { getProdutos: () => produtos, BRL, numFmt, parseBR, esc, store, toast, LOJA, hojeMais, dataBR, normalizar };
+  window.MC = { getProdutos: () => produtos, buscarProdutos, BRL, numFmt, parseBR, esc, store, toast, LOJA, hojeMais, dataBR, normalizar };
 
   // ---------- Início ----------
   const dt = window.PRODUTOS_SITE_ATUALIZADO_EM || "";

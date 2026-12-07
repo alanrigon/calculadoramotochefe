@@ -46,19 +46,19 @@ window.PRODUTOS_DETALHES = (function () {
 
     // ---- Bicicletas ----
     "Bicicleta Elétrica PITICA 600W": {
-      foto: "",
+      foto: "fotos/pitica.jpg",
       video: yt("YEiMhNugThg"),
       site: SITE + "/todos/bicicleta-eletrica-pitica-600w-sem-cnh-moto-chefe",
       ficha: ficha("600 W", "32 km/h", "30 a 35 km", "lítio 48 V 15 Ah, removível", "130 kg"),
     },
     "Bicicleta Elétrica JOY SUPER 800W": {
-      foto: "",
+      foto: "fotos/joy-super.jpg",
       video: yt("aVtpPKCkglE"),
       site: SITE + "/autopropelido/bicleta-eletrica-joy-super-800w-sem-cnh-moto-chefe",
       ficha: ficha("800 W", "32 km/h", "40 a 50 km", "lítio 60 V 20 Ah, removível", "150 kg"),
     },
     "Bicicleta Elétrica BOB 1000W": {
-      foto: "",
+      foto: "fotos/bob.jpg",
       video: yt("9bWGq6RWZMY"),
       site: SITE + "/autopropelido/bicicleta-eletrica-bob-1000w-sem-cnh-moto-chefe",
       ficha: ficha("1.000 W", "32 km/h", "40 a 50 km", "lítio 60 V 20 Ah, removível", "180 kg"),
@@ -66,7 +66,7 @@ window.PRODUTOS_DETALHES = (function () {
 
     // ---- Motos ----
     "Moto Elétrica SOMA 1000W": {
-      foto: "",
+      foto: "fotos/soma.jpg",
       video: yt("5VAhcD2Y0cI"),
       site: SITE + "/autopropelido/moto-eletrica-soma-1000w-sem-cnh-moto-chefe",
       ficha: ficha("1.000 W", "32 km/h", "até 45 km", "lítio 60 V 20 Ah, removível", "180 kg"),
@@ -84,7 +84,7 @@ window.PRODUTOS_DETALHES = (function () {
       ficha: ficha("1.000 W", "32 km/h", "até 45 km", "lítio 60 V 20 Ah, removível", "180 kg", IP67_GARANTIA),
     },
     "Moto Elétrica JET MAX 1000W": {
-      foto: "",
+      foto: "fotos/jet-max.jpg",
       video: yt("Xi6qEOCAbo8"),
       site: SITE + "/autopropelido/moto-eletrica-jet-max-1000w-sem-cnh-moto-chefe",
       ficha: ficha("1.000 W (pico 3.000 W)", "32 km/h", "até 60 km", "lítio 60 V 30 Ah", "180 kg"),
@@ -96,7 +96,7 @@ window.PRODUTOS_DETALHES = (function () {
       ficha: ficha("1.000 W (pico 3.000 W)", "32 km/h", "até 70 km", "lítio ferro fosfato 60 V 30 Ah", "160 kg"),
     },
     "Moto Elétrica ROMA 3000W (Ventane)": {
-      foto: "",
+      foto: "fotos/roma.jpg",
       video: yt("MAsT9ro7GGs"),
       site: SITE + "/motos/moto-eletrica-roma-3000w-ventane-motors",
       ficha: ficha("3.000 W", "75 km/h", "até 50 km", "lítio 72 V 25 Ah, removível", "200 kg"),
@@ -104,7 +104,7 @@ window.PRODUTOS_DETALHES = (function () {
 
     // ---- Scooters ----
     "Scooter Elétrica MIA 1000W": {
-      foto: "",
+      foto: "fotos/mia.jpg",
       video: yt("eKUs5MuzV7c"),
       site: SITE + "/autopropelido/mia-1000w-sem-cnh-moto-chefe",
       ficha: ficha("1.000 W", "32 km/h", "até 45 km", "lítio 60 V 20 Ah", "180 kg"),
@@ -116,7 +116,7 @@ window.PRODUTOS_DETALHES = (function () {
       ficha: ficha("1.000 W", "32 km/h", "até 45 km", "lítio 60 V 20 Ah, removível", "180 kg", IP67_GARANTIA),
     },
     "Scooter Elétrica SOFIA 1000W": {
-      foto: "",
+      foto: "fotos/sofia.jpg",
       video: yt("6_Bnh01qIR0"),
       site: SITE + "/autopropelido/scooter-eletrica-sofia-1000w-sem-cnh-moto-chefe",
       ficha: ficha("1.000 W", "32 km/h", "até 45 km", "lítio 60 V 25 Ah", "180 kg"),
@@ -142,19 +142,19 @@ window.PRODUTOS_DETALHES = (function () {
 
     // ---- Triciclos ----
     "Triciclo Elétrico JOY TRI 600W": {
-      foto: "",
+      foto: "fotos/joy-tri.jpg",
       video: yt("sVIGMd90mVM"),
       site: SITE + "/triciclos/triciclo-eletrico-joy-tri-moto-chefe",
       ficha: ficha("600 W", "32 km/h", "40 a 50 km", "lítio 60 V 20 Ah, removível", "170 kg"),
     },
     "Triciclo Elétrico MIA TRI 800W": {
-      foto: "",
+      foto: "fotos/mia-tri.jpg",
       video: yt("9N_b8uiREvg"),
       site: SITE + "/autopropelido/moto-eletrica-mia-tri-800w-sem-cnh-moto-chefe",
       ficha: ficha("800 W", "32 km/h", "até 55 km", "lítio 60 V 20 Ah", "180 kg"),
     },
     "Triciclo Elétrico BIG TRI 1000W (3 lugares)": {
-      foto: "",
+      foto: "fotos/big-tri.jpg",
       video: yt("v7XFe_9Goa8"),
       site: SITE + "/triciclos/triciclo-eletrico-tri-3-lugares-1000w-sem-cnh-moto-chefe",
       ficha: ficha("1.000 W", "32 km/h", "até 55 km", "lítio 60 V 20 Ah", "180 kg"),

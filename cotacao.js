@@ -3,7 +3,7 @@
   "use strict";
   const MC = window.MC;
   if (!MC) return;
-  const { BRL, numFmt, parseBR, esc, store, toast, LOJA, hojeMais, dataBR, normalizar } = MC;
+  const { BRL, numFmt, parseBR, esc, store, toast, LOJA, hojeMais, dataBR } = MC;
   const $ = (id) => document.getElementById(id);
   const DET = window.PRODUTOS_DETALHES || {};
   const KEY = "mc-cotacao-v1";
@@ -129,11 +129,7 @@
   let lista = [];
   let sel = 0;
   function mostrar() {
-    const termos = normalizar(busca.value).split(/\s+/).filter(Boolean);
-    lista = MC.getProdutos().filter((p) => {
-      const alvo = normalizar(p.nome + " " + p.categoria);
-      return termos.every((t) => alvo.includes(t));
-    });
+    lista = MC.buscarProdutos(MC.getProdutos(), busca.value);
     sel = 0;
     res.innerHTML = lista.length
       ? lista
