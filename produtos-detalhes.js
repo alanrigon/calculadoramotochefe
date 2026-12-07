@@ -32,7 +32,7 @@ window.PRODUTOS_DETALHES = (function () {
   return {
     // ---- Patinetes ----
     "Patinete Elétrico P10 500W c/ Banco": {
-      foto: "",
+      foto: "fotos/p10.jpg",
       video: yt("TYFc-7W88L4"),
       site: SITE + "/patinetes/patinete-eletrico-p10-800w-dobravel-ate-120kg-c-banco-moto-chefe",
       ficha: ficha("500 W", "32 km/h", "até 35 km", "lítio 48 V 11 Ah", "120 kg"),
