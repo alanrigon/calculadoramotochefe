@@ -847,6 +847,9 @@
     });
   });
 
+  // ---------- Compartilhado com cotacao.js ----------
+  window.MC = { getProdutos: () => produtos, BRL, numFmt, parseBR, esc, store, toast, LOJA, hojeMais, dataBR, normalizar };
+
   // ---------- Início ----------
   const dt = window.PRODUTOS_SITE_ATUALIZADO_EM || "";
   $("lbl-data-site").textContent = dataBR(dt);
