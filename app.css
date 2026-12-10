@@ -296,6 +296,9 @@ select { cursor: pointer; }
 .cs-card h2 { font-size: 15pt; color: #fff; margin: 1mm 0 2mm; }
 .cs-preco { display: inline-block; background: var(--cs-acc); color: #1a1200; font-weight: 800; font-size: 12pt; padding: 1.5mm 4mm; border-radius: 2mm; margin-bottom: 3mm; }
 .cs-preco small { font-weight: 700; font-size: 7.5pt; margin-right: 2mm; letter-spacing: .04em; }
+.cs-parc { margin: -1.5mm 0 3mm; font-size: 10pt; color: var(--cs-text); }
+.cs-parc b { color: #fff; }
+.cs-parc span { color: var(--cs-mute); font-size: 9pt; }
 .cs-ficha { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 1.6mm 5mm; }
 .cs-ficha li { font-size: 9pt; color: var(--cs-text); }
 .cs-ficha b { display: block; font-size: 7.3pt; color: var(--cs-mute); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }

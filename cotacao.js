@@ -24,6 +24,7 @@
     vendedorFone: store.get("mc-vendedor-fone", ""),
     pagamento: "À vista (PIX, dinheiro ou débito)",
     pagamentoOutro: "",
+    parcelas: 18,
     validade: hojeMais(7),
     obs: "",
     mostrarTotal: true,
@@ -48,7 +49,9 @@
               : i.tabela
               ? "preço à vista da tabela"
               : '<span class="tag warn">sem preço na tabela</span>'
-          }${DET[i.nome] && DET[i.nome].foto ? "" : ' · <span class="tag warn">sem foto</span>'}</small>
+          }${DET[i.nome] && DET[i.nome].foto ? "" : ' · <span class="tag warn">sem foto</span>'}${
+            modo() === "avista" ? "" : (() => { const t = totalCartao(i); return t == null ? " · cartão: sob consulta" : ` · cartão: ${nParc()}x de ${BRL(parcela(t))} (total ${BRL(t)})`; })()
+          }</small>
         </div>
         <div class="qtd">
           <button class="qtd-btn" data-act="menos" aria-label="Diminuir">−</button>
@@ -192,6 +195,8 @@
     const opcoes = [...sel.options].map((o) => o.value);
     sel.value = opcoes.includes(ct.pagamento) ? ct.pagamento : "__outro";
     $("cot-pag-outro-wrap").hidden = sel.value !== "__outro";
+    $("cot-parcelas").value = String(nParc());
+    $("cot-parcelas-wrap").hidden = modo() === "avista";
     $("cot-mostrar-total").checked = ct.mostrarTotal;
     $("cot-mostrar-sobre").checked = ct.mostrarSobre;
   }
@@ -207,8 +212,19 @@
     ct.pagamento = e.target.value;
     $("cot-pag-outro-wrap").hidden = e.target.value !== "__outro";
     if (e.target.value === "__outro") $("cot-pag-outro").focus();
+    $("cot-parcelas-wrap").hidden = modo() === "avista";
     salvar();
+    renderItens();
   });
+  (function () {
+    const sp = $("cot-parcelas");
+    for (let i = 1; i <= 21; i++) sp.add(new Option(`${i}x${i <= 12 ? " (valor de 12x)" : i <= 18 ? " (valor de 18x)" : " (valor de 21x)"}`, i));
+    sp.addEventListener("change", (e) => {
+      ct.parcelas = parseInt(e.target.value, 10) || 18;
+      salvar();
+      renderItens();
+    });
+  })();
   $("cot-mostrar-total").addEventListener("change", (e) => ((ct.mostrarTotal = e.target.checked), salvar()));
   $("cot-mostrar-sobre").addEventListener("change", (e) => ((ct.mostrarSobre = e.target.checked), salvar()));
 
@@ -221,7 +237,46 @@
   });
 
   // ---------- Folha (PDF) ----------
-  const pagamentoTexto = () => (ct.pagamento === "__outro" ? ct.pagamentoOutro || "A combinar" : ct.pagamento);
+  const pagamentoTexto = () => {
+    const base = ct.pagamento === "__outro" ? ct.pagamentoOutro || "A combinar" : ct.pagamento;
+    const m = modo();
+    if (m === "ambos") return `À vista (PIX, dinheiro ou débito) ou em até ${nParc()}x no cartão de crédito`;
+    if (m === "cartao") return `Cartão de crédito em ${nParc()}x`;
+    return base;
+  };
+
+  // avista = só preço à vista · ambos = à vista + parcelas · cartao = total no cartão + parcelas
+  function modo() {
+    if (ct.pagamento === "À vista ou parcelado no cartão") return "ambos";
+    if (ct.pagamento === "Cartão de crédito") return "cartao";
+    return "avista";
+  }
+  const nParc = () => Math.max(1, Math.min(21, parseInt(ct.parcelas, 10) || 18));
+
+  // Total no cartão de 1 unidade: valor de 12x / 18x / 21x da tabela (ajustado se houver condição especial)
+  function totalCartao(i) {
+    const p = MC.getProdutos().find((x) => x.nome === i.nome);
+    if (!p) return null;
+    const n = nParc();
+    const v = n <= 12 ? p.p12 : n <= 18 ? p.p18 : p.p21;
+    if (!v) return null;
+    const fator = i.tabela ? i.valor / i.tabela : 1;
+    return Math.round(v * fator * 100) / 100;
+  }
+  const parcela = (total) => Math.round((total / nParc()) * 100) / 100;
+
+  function precoHTML(i) {
+    const m = modo();
+    const especial = i.tabela && i.valor < i.tabela - 0.004;
+    const avista = `<div class="cs-preco"><small>${especial ? "CONDIÇÃO ESPECIAL À VISTA" : "À VISTA"}</small>${BRL(i.valor)}</div>`;
+    if (m === "avista") return avista;
+    const t = totalCartao(i);
+    const n = nParc();
+    if (t == null) return avista + `<div class="cs-parc">Parcelamento no cartão sob consulta</div>`;
+    if (m === "ambos")
+      return avista + `<div class="cs-parc">ou <b>${n}x de ${BRL(parcela(t))}</b> no cartão <span>(total ${BRL(t)})</span></div>`;
+    return `<div class="cs-preco"><small>NO CARTÃO</small>${n}x de ${BRL(parcela(t))}</div><div class="cs-parc">Total no cartão: <b>${BRL(t)}</b></div>`;
+  }
 
   function cardHTML(i, n) {
     const d = DET[i.nome] || {};
@@ -236,7 +291,7 @@
         <div>
           <div class="cs-num">MODELO ${String(n).padStart(2, "0")}</div>
           <h2>${esc(i.nome)}</h2>
-          <div class="cs-preco"><small>${i.tabela && i.valor < i.tabela - 0.004 ? "CONDIÇÃO ESPECIAL" : "À VISTA"}</small>${BRL(i.valor)}</div>
+          ${precoHTML(i)}
           ${ficha ? `<ul class="cs-ficha">${ficha}</ul>` : ""}
           ${links ? `<div class="cs-links">${links}</div>` : ""}
         </div>
@@ -258,12 +313,21 @@
     const vendedor = ct.vendedor
       ? `<div><span>Atendimento</span><b>${esc(ct.vendedor)}${ct.vendedorFone ? " · " + esc(ct.vendedorFone) : ""}</b></div>`
       : "";
+    const m = modo(), np = nParc();
+    let cab;
+    if (m === "avista") cab = ["Valor unitário"].concat(ct.mostrarTotal ? ["Total"] : []);
+    else if (m === "ambos") cab = ["À vista (un.)", `${np}x de (un.)`, "Total no cartão (un.)"].concat(ct.mostrarTotal ? ["Total à vista"] : []);
+    else cab = [`${np}x de (un.)`, "Total no cartão (un.)"].concat(ct.mostrarTotal ? ["Total no cartão"] : []);
     const linhas = itens
-      .map(
-        (i) => `<tr><td>${esc(i.nome)}</td><td class="c">${i.qtd}</td><td class="r">${BRL(i.valor)}</td>${
-          ct.mostrarTotal ? `<td class="r">${BRL(i.qtd * i.valor)}</td>` : ""
-        }</tr>`
-      )
+      .map((i) => {
+        const t = totalCartao(i);
+        const tc = (v) => (t == null ? "sob consulta" : BRL(v));
+        let cols;
+        if (m === "avista") cols = [BRL(i.valor)].concat(ct.mostrarTotal ? [BRL(i.qtd * i.valor)] : []);
+        else if (m === "ambos") cols = [BRL(i.valor), tc(t && parcela(t)), tc(t)].concat(ct.mostrarTotal ? [BRL(i.qtd * i.valor)] : []);
+        else cols = [tc(t && parcela(t)), tc(t)].concat(ct.mostrarTotal ? [tc(t && i.qtd * t)] : []);
+        return `<tr><td>${esc(i.nome)}</td><td class="c">${i.qtd}</td>${cols.map((c) => `<td class="r">${c}</td>`).join("")}</tr>`;
+      })
       .join("");
     const n = itens.length;
     const intro =
@@ -285,7 +349,7 @@
       <section class="cs-resumo">
         <h3>Resumo da cotação</h3>
         <table>
-          <thead><tr><th>Modelo</th><th class="c">Qtd.</th><th class="r">Valor unitário</th>${ct.mostrarTotal ? '<th class="r">Total</th>' : ""}</tr></thead>
+          <thead><tr><th>Modelo</th><th class="c">Qtd.</th>${cab.map((h) => `<th class="r">${h}</th>`).join("")}</tr></thead>
           <tbody>${linhas}</tbody>
         </table>
         <div class="cs-cond">
